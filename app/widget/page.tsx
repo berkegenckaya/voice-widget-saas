@@ -5,11 +5,27 @@ import VoicePopup from '@/components/VoicePopup';
 import { Phone } from 'lucide-react';
 import { useState, useEffect } from 'react';
 
-export default function WidgetPage() {
+import { Suspense } from 'react';
+
+function WidgetContent() {
   const params = useSearchParams();
   const apiKey = params.get('key');
   const [isOpen, setIsOpen] = useState(false);
   const [primaryColor, setPrimaryColor] = useState('#000000');
+
+  // Fetch config on mount
+  useEffect(() => {
+    if (!apiKey) return;
+    
+    fetch(`/api/validate?key=${apiKey}`)
+      .then(res => res.json())
+      .then(data => {
+        if (data.valid && data.primaryColor) {
+          setPrimaryColor(data.primaryColor);
+        }
+      })
+      .catch(err => console.error('Config fetch error:', err));
+  }, [apiKey]);
 
   // Parent window'a boyut bilgisini gönder
   useEffect(() => {
@@ -42,24 +58,6 @@ export default function WidgetPage() {
     };
   }, []);
 
-  useEffect(() => {
-    if (!apiKey) return;
-
-    async function fetchConfig() {
-      try {
-        const res = await fetch(`/api/validate?key=${apiKey}`);
-        const data = await res.json();
-        if (data.valid && data.primaryColor) {
-          setPrimaryColor(data.primaryColor);
-        }
-      } catch (e) {
-        console.error("Config fetch error", e);
-      }
-    }
-
-    fetchConfig();
-  }, [apiKey]);
-
   return (
     <>
       <style jsx global>{`
@@ -88,20 +86,28 @@ export default function WidgetPage() {
             apiKey={apiKey}
           />
 
-         {!isOpen && (
-  <div className="w-full h-full flex items-center justify-center">
-    <button
-      onClick={() => setIsOpen(true)}
-      className="w-14 h-14 border border-black rounded-full shadow-lg hover:shadow-xl transition-all duration-300 flex items-center justify-center group"
-      style={{ backgroundColor: primaryColor }}
-      aria-label="Open voice assistant"
-    >
-      <Phone className="h-6 w-6 text-white group-hover:scale-110 transition-transform" />
-    </button>
-  </div>
-)}
+          {!isOpen && (
+            <div className="w-full h-full flex items-center justify-center">
+              <button
+                onClick={() => setIsOpen(true)}
+                className="w-14 h-14 border border-black rounded-full shadow-lg hover:shadow-xl transition-all duration-300 flex items-center justify-center group"
+                style={{ backgroundColor: primaryColor }}
+                aria-label="Open voice assistant"
+              >
+                <Phone className="h-6 w-6 text-white group-hover:scale-110 transition-transform" />
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </>
+  );
+}
+
+export default function WidgetPage() {
+  return (
+    <Suspense fallback={null}>
+      <WidgetContent />
+    </Suspense>
   );
 }
