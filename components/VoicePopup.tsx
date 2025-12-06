@@ -90,24 +90,25 @@ function useAudioRMS(stream?: MediaStream | null) {
 }
 
 // ---------- Logo that "talks" ----------
-function TalkingLogo({ rms }: { rms: number }) {
+function TalkingLogo({ rms, color }: { rms: number; color: string }) {
   const power = Math.min(Math.max((rms - 0.01) * 3.5, 0), 1);
   const scale = 1 + power * 0.2;
   const glow = power * 20;
 
   return (
     <div
-      className="grid place-items-center rounded-full bg-primary/50 border border-border"
+      className="grid place-items-center rounded-full border border-border"
       style={{
         width: 60,
         height: 60,
         transform: `scale(${scale})`,
         transition: "transform 60ms linear",
-        boxShadow: `0 0 ${glow}px rgba(0,255,149,0.4)`,
+        boxShadow: `0 0 ${glow}px ${color}66`, // 66 = 40% opacity
+        backgroundColor: `${color}33`, // 33 = 20% opacity
       }}
       aria-label="Speaking indicator"
     >
-      <Mic className="h-6 w-6  text-foreground" />
+      <Mic className="h-6 w-6" style={{ color: color }} />
     </div>
   );
 }
@@ -118,9 +119,18 @@ type Log = { t: string; k?: "req" | "resp" };
 interface VoicePopupProps {
   isOpen: boolean;
   onClose: () => void;
+  apiKey?: string | null;
+  primaryColor?: string;
+  systemPrompt?: string;
 }
 
-export default function VoicePopup({ isOpen, onClose }: VoicePopupProps) {
+export default function VoicePopup({ 
+  isOpen, 
+  onClose, 
+  apiKey,
+  primaryColor: initialColor,
+  systemPrompt: initialPrompt
+}: VoicePopupProps) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const pcRef = useRef<RTCPeerConnection | null>(null);
   const dcRef = useRef<RTCDataChannel | null>(null);
@@ -132,23 +142,80 @@ export default function VoicePopup({ isOpen, onClose }: VoicePopupProps) {
   const [logs, setLogs] = useState<Log[]>([]);
   const [subtitle, setSubtitle] = useState<string>("");
   const [isClosing, setIsClosing] = useState(false);
+  const [isValid, setIsValid] = useState<boolean | null>(null);
+  
+  const [config, setConfig] = useState({
+    primaryColor: initialColor || '#000000',
+    systemPrompt: initialPrompt || 'You are a helpful AI assistant.'
+  });
+
+  // Validate API Key on mount and get config
+  useEffect(() => {
+    if (!apiKey) {
+      setIsValid(false);
+      return;
+    }
+
+    async function validate() {
+      try {
+        const res = await fetch(`/api/validate?key=${apiKey}`);
+        const data = await res.json();
+        setIsValid(data.valid);
+        
+        if (data.valid) {
+          setConfig({
+            primaryColor: data.primaryColor || '#000000',
+            systemPrompt: data.systemPrompt || 'You are a helpful AI assistant.'
+          });
+        }
+      } catch (e) {
+        console.error('Validation error:', e);
+        setIsValid(false);
+      }
+    }
+
+    validate();
+  }, [apiKey]);
 
   const MODEL = useMemo(
     () => process.env.NEXT_PUBLIC_REALTIME_MODEL || "gpt-4o-realtime-preview",
     []
   );
 
+  // Cleanup on unmount or close
+  useEffect(() => {
+    if (!isOpen) {
+      stop();
+    }
+  }, [isOpen]);
+
   const { rms, hasAudioTrack, ctxState, resume } = useAudioRMS(remoteAudioStream);
 
   const log = (t: string, k?: Log["k"]) => setLogs((L) => [{ t, k }, ...L].slice(0, 300));
 
+  // Handle closing animation
   const handleClose = () => {
     setIsClosing(true);
     setTimeout(() => {
       setIsClosing(false);
       onClose();
-    }, 150); // Slightly less than animation duration for faster transition
+    }, 400); // Match animation duration
   };
+
+  // Don't render if invalid (or maybe show error state)
+  if (isValid === false) {
+    if (isOpen) {
+      return (
+        <div className="fixed bottom-4 right-4 bg-red-500 text-white p-4 rounded-lg shadow-lg z-50">
+          Invalid API Key
+          <button onClick={onClose} className="ml-2 underline">Close</button>
+        </div>
+      );
+    }
+    return null;
+  }
+
+  if (!isOpen && !isClosing) return null;
 
   async function safeSend(obj: any, timeoutMs = 3000) {
     const started = Date.now();
@@ -213,12 +280,23 @@ export default function VoicePopup({ isOpen, onClose }: VoicePopupProps) {
           session: {
             modalities: ["audio", "text"],
             voice: "coral",
-            instructions:
-              "You are a helpful voice assistant. Keep answers short and friendly. Respond in English.",
+            instructions: config.systemPrompt,
             turn_detection: { type: "server_vad" },
           },
         });
-        log("sent: session.update");
+        
+        // Trigger initial greeting
+        setTimeout(() => {
+          safeSend({
+            type: "response.create",
+            response: {
+              modalities: ["audio", "text"],
+              instructions: "Say a very short greeting like 'Hello, how can I help you?' based on your persona.",
+            },
+          });
+        }, 500);
+
+        log("sent: session.update & greeting");
       };
       dc.onmessage = (e) => {
         const s = e.data?.toString?.() ?? "";
@@ -308,20 +386,13 @@ export default function VoicePopup({ isOpen, onClose }: VoicePopupProps) {
     }
   }
 
-  // Cleanup on unmount or close
-  useEffect(() => {
-    if (!isOpen) {
-      stop();
-    }
-  }, [isOpen]);
-
   if (!isOpen && !isClosing) return null;
 
   return (
     <>
-      {/* Backdrop */}
+      {/* Backdrop - Transparent to show parent page */}
       <div 
-        className="fixed inset-0   z-40"
+        className="fixed inset-0 z-40 bg-transparent"
         onClick={handleClose}
         style={{
           animation: isClosing ? 'fadeOut 0.4s ease-out' : 'fadeIn 0.4s ease-out',
@@ -330,7 +401,7 @@ export default function VoicePopup({ isOpen, onClose }: VoicePopupProps) {
       
       {/* Popup */}
       <div 
-        className="fixed bottom-6 right-6 z-50 w-[500px] overflow-hidden rounded-3xl shadow-2xl bg-background"
+        className="fixed   z-50 w-[500px] h-[80px]   overflow-hidden rounded-3xl shadow-2xl bg-background"
         style={{
           animation: isClosing 
             ? 'slideOutPopup 0.4s cubic-bezier(0.16, 1, 0.3, 1)' 
@@ -341,7 +412,7 @@ export default function VoicePopup({ isOpen, onClose }: VoicePopupProps) {
         <div className="flex items-center gap-6 p-2">
           {/* Left: Mic Icon Circle */}
           <div className="flex-shrink-0">
-            <TalkingLogo rms={rms} />
+            <TalkingLogo rms={rms} color={config.primaryColor} />
           </div>
           
           {/* Right: Text + Button */}
@@ -361,8 +432,11 @@ export default function VoicePopup({ isOpen, onClose }: VoicePopupProps) {
               className={`rounded-full px-6 py-6 text-base font-medium ${
                 isConnected 
                   ? "bg-destructive hover:bg-destructive/90" 
-                  : "bg-foreground hover:bg-foreground/90 text-background"
+                  : "hover:opacity-90 text-white"
               }`}
+              style={{
+                backgroundColor: isConnected ? undefined : config.primaryColor
+              }}
             >
               {isConnected ? "Stop" : "Start"}
             </Button>

@@ -16,21 +16,22 @@
   const scriptUrl = new URL(scriptSrc);
   const baseUrl = `${scriptUrl.protocol}//${scriptUrl.host}`;
   
-  console.log('[Voice Widget] Loading widget from:', baseUrl);
-  
   // Create iframe
   const iframe = document.createElement('iframe');
   iframe.src = `${baseUrl}/widget?key=${apiKey}`;
-  iframe.style.cssText = `
-    position: fixed;
-    bottom: 0;
-    right: 0;
-    width: 100px;
-    height: 100px;
-    border: none;
-    pointer-events: auto;
-    z-index: 999999;
-  `;
+  
+  // Set styles
+  iframe.style.position = 'fixed';
+  iframe.style.bottom = '0';
+  iframe.style.right = '0';
+  iframe.style.width = '100px';
+  iframe.style.height = '100px';
+  iframe.style.border = 'none';
+  iframe.style.zIndex = '999999';
+  iframe.style.backgroundColor = 'transparent';
+  
+  // Transparency attributes
+  iframe.setAttribute('allowTransparency', 'true');
   iframe.setAttribute('allow', 'microphone');
   iframe.setAttribute('title', 'Voice Assistant Widget');
   
@@ -39,28 +40,33 @@
     if (event.origin !== baseUrl) return;
     
     if (event.data.type === 'widget-resize') {
-      if (event.data.isOpen) {
-        // Popup açık - tam ekran
-        iframe.style.width = '100%';
-        iframe.style.height = '100%';
-      } else {
-        // Popup kapalı - küçük
-        iframe.style.width = '100px';
-        iframe.style.height = '100px';
-      }
-    }
+  if (event.data.isOpen) {
+    // Popup açıkken: sağ altta kart boyutunda
+    iframe.style.width = '500px';
+    iframe.style.height = '80px';
+    iframe.style.bottom = '20px';
+    iframe.style.right = '20px';
+    iframe.style.borderRadius = '20px';
+    iframe.style.overflow = 'hidden';
+    iframe.style.backgroundColor = 'transparent';
+  } else {
+    // Sadece floating buton varken: küçük yuvarlak
+    iframe.style.width = '56px';
+    iframe.style.height = '56px';
+    iframe.style.bottom = '20px';
+    iframe.style.right = '20px';
+    iframe.style.borderRadius = '999px';
+    iframe.style.overflow = 'hidden';
+  }
+}
   });
   
-  console.log('[Voice Widget] Iframe created with src:', iframe.src);
-  
-  // Append to body when DOM is ready
+  // Append to body
   if (document.body) {
     document.body.appendChild(iframe);
-    console.log('[Voice Widget] Widget loaded successfully');
   } else {
     document.addEventListener('DOMContentLoaded', function() {
       document.body.appendChild(iframe);
-      console.log('[Voice Widget] Widget loaded successfully');
     });
   }
 })();
