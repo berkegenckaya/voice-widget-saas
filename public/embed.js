@@ -35,30 +35,54 @@
   iframe.setAttribute('allow', 'microphone');
   iframe.setAttribute('title', 'Voice Assistant Widget');
   
+  function updateIframeSize(isOpen) {
+    if (isOpen) {
+      // Popup open
+      if (window.innerWidth < 600) {
+        // Mobile: 90% width, centered
+        iframe.style.width = '90%';
+        iframe.style.height = '80px';
+        iframe.style.bottom = '20px';
+        iframe.style.right = '5%';
+        iframe.style.left = '5%';
+        iframe.style.borderRadius = '20px';
+      } else {
+        // Desktop: Fixed 500px
+        iframe.style.width = '500px';
+        iframe.style.height = '80px';
+        iframe.style.bottom = '20px';
+        iframe.style.right = '20px';
+        iframe.style.left = 'auto';
+        iframe.style.borderRadius = '20px';
+      }
+      iframe.style.overflow = 'hidden';
+      iframe.style.backgroundColor = 'transparent';
+    } else {
+      // Closed (FAB only)
+      iframe.style.width = '56px';
+      iframe.style.height = '56px';
+      iframe.style.bottom = '20px';
+      iframe.style.right = '20px';
+      iframe.style.left = 'auto';
+      iframe.style.borderRadius = '999px';
+      iframe.style.overflow = 'hidden';
+    }
+  }
+
   // Listen for messages from iframe to resize
   window.addEventListener('message', function(event) {
     if (event.origin !== baseUrl) return;
     
     if (event.data.type === 'widget-resize') {
-  if (event.data.isOpen) {
-    // Popup açıkken: sağ altta kart boyutunda
-    iframe.style.width = '500px';
-    iframe.style.height = '80px';
-    iframe.style.bottom = '20px';
-    iframe.style.right = '20px';
-    iframe.style.borderRadius = '20px';
-    iframe.style.overflow = 'hidden';
-    iframe.style.backgroundColor = 'transparent';
-  } else {
-    // Sadece floating buton varken: küçük yuvarlak
-    iframe.style.width = '56px';
-    iframe.style.height = '56px';
-    iframe.style.bottom = '20px';
-    iframe.style.right = '20px';
-    iframe.style.borderRadius = '999px';
-    iframe.style.overflow = 'hidden';
-  }
-}
+      iframe.dataset.isOpen = event.data.isOpen; // Store state
+      updateIframeSize(event.data.isOpen);
+    }
+  });
+
+  // Handle window resize
+  window.addEventListener('resize', function() {
+    const isOpen = iframe.dataset.isOpen === 'true';
+    updateIframeSize(isOpen);
   });
   
   // Append to body

@@ -401,7 +401,7 @@ export default function VoicePopup({
       
       {/* Popup */}
       <div 
-        className="fixed   z-50 w-[500px] h-[80px]   overflow-hidden rounded-3xl shadow-2xl bg-background"
+        className="fixed z-50 w-full max-w-[500px] h-[80px] overflow-hidden rounded-3xl shadow-2xl bg-background"
         style={{
           animation: isClosing 
             ? 'slideOutPopup 0.4s cubic-bezier(0.16, 1, 0.3, 1)' 
