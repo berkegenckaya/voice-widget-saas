@@ -1,0 +1,386 @@
+"use client";
+
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Mic, X } from "lucide-react";
+
+// ---------- Audio RMS Hook ----------
+function useAudioRMS(stream?: MediaStream | null) {
+  const analyserRef = useRef<AnalyserNode | null>(null);
+  const dataRef = useRef<Uint8Array<ArrayBuffer> | null>(null);
+  const ctxRef = useRef<AudioContext | null>(null);
+  const rafRef = useRef<number | null>(null);
+
+  const [rms, setRms] = useState(0);
+  const [ctxState, setCtxState] = useState<AudioContextState | "none">("none");
+  const [hasAudioTrack, setHasAudioTrack] = useState(false);
+
+  useEffect(() => {
+    let src: MediaStreamAudioSourceNode | null = null;
+
+    async function setup() {
+      cancelAnimationFrame(rafRef.current ?? -1);
+      analyserRef.current = null;
+      dataRef.current = null;
+
+      const has = !!stream && stream.getAudioTracks().length > 0;
+      setHasAudioTrack(has);
+      if (!stream || !has) {
+        setRms(0);
+        return;
+      }
+
+      if (!ctxRef.current) {
+        ctxRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
+      }
+      const ctx = ctxRef.current;
+
+      if (ctx.state === "suspended") {
+        try { await ctx.resume(); } catch {}
+      }
+      setCtxState(ctx.state);
+
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 512;
+      analyser.smoothingTimeConstant = 0.85;
+
+      src = ctx.createMediaStreamSource(stream);
+      src.connect(analyser);
+
+      analyserRef.current = analyser;
+      dataRef.current = new Uint8Array(new ArrayBuffer(analyser.frequencyBinCount));
+
+      const tick = () => {
+        const a = analyserRef.current;
+        const arr = dataRef.current;
+        if (!a || !arr) {
+          rafRef.current = requestAnimationFrame(tick);
+          return;
+        }
+        a.getByteTimeDomainData(arr);
+        let sum = 0;
+        for (let i = 0; i < arr.length; i++) {
+          const v = (arr[i] - 128) / 128;
+          sum += v * v;
+        }
+        setRms(Math.sqrt(sum / arr.length));
+        rafRef.current = requestAnimationFrame(tick);
+      };
+      rafRef.current = requestAnimationFrame(tick);
+    }
+    setup();
+
+    return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      try { src?.disconnect(); } catch {}
+      analyserRef.current = null;
+      dataRef.current = null;
+    };
+  }, [stream]);
+
+  const resume = async () => {
+    if (!ctxRef.current) return;
+    try {
+      await ctxRef.current.resume();
+      setCtxState(ctxRef.current.state);
+    } catch {}
+  };
+
+  return { rms, hasAudioTrack, ctxState, resume };
+}
+
+// ---------- Logo that "talks" ----------
+function TalkingLogo({ rms }: { rms: number }) {
+  const power = Math.min(Math.max((rms - 0.01) * 3.5, 0), 1);
+  const scale = 1 + power * 0.2;
+  const glow = power * 20;
+
+  return (
+    <div
+      className="grid place-items-center rounded-full bg-primary/50 border border-border"
+      style={{
+        width: 60,
+        height: 60,
+        transform: `scale(${scale})`,
+        transition: "transform 60ms linear",
+        boxShadow: `0 0 ${glow}px rgba(0,255,149,0.4)`,
+      }}
+      aria-label="Speaking indicator"
+    >
+      <Mic className="h-6 w-6  text-foreground" />
+    </div>
+  );
+}
+
+// ---------- Popup Component ----------
+type Log = { t: string; k?: "req" | "resp" };
+
+interface VoicePopupProps {
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+export default function VoicePopup({ isOpen, onClose }: VoicePopupProps) {
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const pcRef = useRef<RTCPeerConnection | null>(null);
+  const dcRef = useRef<RTCDataChannel | null>(null);
+
+  const [isConnected, setIsConnected] = useState(false);
+  const [dcOpen, setDcOpen] = useState(false);
+  const [sessionReady, setSessionReady] = useState(false);
+  const [remoteAudioStream, setRemoteAudioStream] = useState<MediaStream | null>(null);
+  const [logs, setLogs] = useState<Log[]>([]);
+  const [subtitle, setSubtitle] = useState<string>("");
+  const [isClosing, setIsClosing] = useState(false);
+
+  const MODEL = useMemo(
+    () => process.env.NEXT_PUBLIC_REALTIME_MODEL || "gpt-4o-realtime-preview",
+    []
+  );
+
+  const { rms, hasAudioTrack, ctxState, resume } = useAudioRMS(remoteAudioStream);
+
+  const log = (t: string, k?: Log["k"]) => setLogs((L) => [{ t, k }, ...L].slice(0, 300));
+
+  const handleClose = () => {
+    setIsClosing(true);
+    setTimeout(() => {
+      setIsClosing(false);
+      onClose();
+    }, 150); // Slightly less than animation duration for faster transition
+  };
+
+  async function safeSend(obj: any, timeoutMs = 3000) {
+    const started = Date.now();
+    while (true) {
+      const dc = dcRef.current;
+      if (dc && dc.readyState === "open") {
+        dc.send(JSON.stringify(obj));
+        return true;
+      }
+      if (Date.now() - started > timeoutMs) {
+        log("safeSend timeout (dc not open)");
+        return false;
+      }
+      await new Promise((r) => setTimeout(r, 50));
+    }
+  }
+
+  async function start() {
+    try {
+      setDcOpen(false);
+      setSessionReady(false);
+      setSubtitle("");
+
+      const pc = new RTCPeerConnection({ iceServers: [{ urls: ["stun:stun.l.google.com:19302"] }] });
+      pcRef.current = pc;
+
+      pc.oniceconnectionstatechange = () => log(`ice: ${pc.iceConnectionState}`);
+      pc.onconnectionstatechange = () => log(`pc: ${pc.connectionState}`);
+      pc.onicegatheringstatechange = () => log(`iceGather: ${pc.iceGatheringState}`);
+
+      pc.addTransceiver("audio", { direction: "recvonly" });
+
+      const remoteStream = new MediaStream();
+      pc.ontrack = (e) => {
+        if (e.track.kind === "audio") {
+          remoteStream.addTrack(e.track);
+          setRemoteAudioStream(remoteStream);
+
+          if (audioRef.current) {
+            audioRef.current.srcObject = remoteStream;
+            audioRef.current.muted = false;
+            audioRef.current.play().catch((err) => log(`audio.play err: ${String(err)}`));
+          }
+          log("remote audio attached");
+        }
+      };
+
+      const mic = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      });
+      mic.getTracks().forEach((t) => pc.addTrack(t, mic));
+      log("mic: attached");
+
+      const dc = pc.createDataChannel("oai-events");
+      dcRef.current = dc;
+
+      dc.onopen = () => {
+        setDcOpen(true);
+        log("dc: open");
+        safeSend({
+          type: "session.update",
+          session: {
+            modalities: ["audio", "text"],
+            voice: "coral",
+            instructions:
+              "You are a helpful voice assistant. Keep answers short and friendly. Respond in English.",
+            turn_detection: { type: "server_vad" },
+          },
+        });
+        log("sent: session.update");
+      };
+      dc.onmessage = (e) => {
+        const s = e.data?.toString?.() ?? "";
+        let msg: any = null;
+        try { msg = JSON.parse(s); } catch {}
+        if (msg?.type === "session.created" || msg?.type === "session.updated") {
+          setSessionReady(true);
+          log("session ready");
+        }
+        if (msg?.type === "response.output_text.delta" && msg?.delta) {
+          setSubtitle((prev) => (prev + msg.delta).slice(-600));
+        }
+        if (msg?.type === "input_audio_buffer.speech_stopped" && sessionReady) {
+          safeSend({ type: "response.create", response: { modalities: ["audio", "text"] } });
+          log("sent: response.create (next)");
+        }
+      };
+      dc.onclose = () => {
+        setDcOpen(false);
+        log("dc: close");
+      };
+      dc.onerror = (e) => log(`dc error: ${String(e)}`);
+
+      const offer = await pc.createOffer({ offerToReceiveAudio: true });
+      await pc.setLocalDescription(offer);
+
+      await new Promise<void>((resolve) => {
+        if (pc.iceGatheringState === "complete") return resolve();
+        const onState = () => {
+          if (pc.iceGatheringState === "complete") {
+            pc.removeEventListener("icegatheringstatechange", onState);
+            resolve();
+          }
+        };
+        pc.addEventListener("icegatheringstatechange", onState);
+      });
+      log("offer ready");
+
+      const localSDP = pc.localDescription?.sdp!;
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 15000);
+
+      const res = await fetch(`/api/realtime?model=${encodeURIComponent(MODEL)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/sdp" },
+        body: localSDP,
+        signal: controller.signal,
+      }).catch((e) => {
+        throw new Error("fetch failed: " + (e?.message ?? String(e)));
+      });
+      clearTimeout(timer);
+
+      if (!res.ok) {
+        const errText = await res.text();
+        log("ERROR BODY (first 500):\n" + errText.slice(0, 500));
+        throw new Error(`upstream error: ${res.status}`);
+      }
+
+      const answerSDP = await res.text();
+      await pc.setRemoteDescription({ type: "answer", sdp: answerSDP });
+      setIsConnected(true);
+      log("setRemoteDescription: ok");
+    } catch (e: any) {
+      log("start error: " + (e?.message ?? String(e)));
+      setIsConnected(false);
+    }
+  }
+
+  function stop() {
+    setIsConnected(false);
+    setDcOpen(false);
+    setSessionReady(false);
+    setRemoteAudioStream(null);
+    setSubtitle("");
+
+    try { dcRef.current?.close(); } catch {}
+    try {
+      pcRef.current?.getSenders().forEach((s) => s.track?.stop());
+      pcRef.current?.close();
+    } catch {}
+    pcRef.current = null;
+
+    const el = audioRef.current;
+    if (el?.srcObject) {
+      (el.srcObject as MediaStream).getTracks().forEach((t) => t.stop());
+      el.srcObject = null;
+    }
+  }
+
+  // Cleanup on unmount or close
+  useEffect(() => {
+    if (!isOpen) {
+      stop();
+    }
+  }, [isOpen]);
+
+  if (!isOpen && !isClosing) return null;
+
+  return (
+    <>
+      {/* Backdrop */}
+      <div 
+        className="fixed inset-0   z-40"
+        onClick={handleClose}
+        style={{
+          animation: isClosing ? 'fadeOut 0.4s ease-out' : 'fadeIn 0.4s ease-out',
+        }}
+      />
+      
+      {/* Popup */}
+      <div 
+        className="fixed bottom-6 right-6 z-50 w-[500px] overflow-hidden rounded-3xl shadow-2xl bg-background"
+        style={{
+          animation: isClosing 
+            ? 'slideOutPopup 0.4s cubic-bezier(0.16, 1, 0.3, 1)' 
+            : 'slideInPopup 0.4s cubic-bezier(0.16, 1, 0.3, 1)',
+        }}
+      >
+        {/* Content - Horizontal Layout */}
+        <div className="flex items-center gap-6 p-2">
+          {/* Left: Mic Icon Circle */}
+          <div className="flex-shrink-0">
+            <TalkingLogo rms={rms} />
+          </div>
+          
+          {/* Right: Text + Button */}
+          <div className="flex-1 flex items-center justify-between gap-4">
+            <div className="flex-1">
+              <p className="text-sm font-medium text-foreground">
+                {isConnected && sessionReady ? "Listening..." : "Voice Assistant"}
+              </p>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                {isConnected ? "Speak to interact" : "Start a conversation"}
+              </p>
+            </div>
+            
+            {/* Action Button */}
+            <Button
+              onClick={isConnected ? stop : start}
+              className={`rounded-full px-6 py-6 text-base font-medium ${
+                isConnected 
+                  ? "bg-destructive hover:bg-destructive/90" 
+                  : "bg-foreground hover:bg-foreground/90 text-background"
+              }`}
+            >
+              {isConnected ? "Stop" : "Start"}
+            </Button>
+          </div>
+
+          {/* Close Button */}
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={handleClose}
+            className="h-8 w-8 rounded-full hover:bg-muted flex-shrink-0"
+          >
+            <X className="h-4 w-4" />
+          </Button>
+        </div>
+
+        <audio ref={audioRef} autoPlay playsInline muted={false} className="hidden" />
+      </div>
+    </>
+  );
+}
