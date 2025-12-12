@@ -178,7 +178,7 @@ export default function VoicePopup({
   }, [apiKey]);
 
   const MODEL = useMemo(
-    () => process.env.NEXT_PUBLIC_REALTIME_MODEL || "gpt-4o-mini-realtime-preview",
+    () => process.env.NEXT_PUBLIC_REALTIME_MODEL || "gpt-4o-mini-realtime-preview-2024-12-17",
     []
   );
 
@@ -191,7 +191,10 @@ export default function VoicePopup({
 
   const { rms, hasAudioTrack, ctxState, resume } = useAudioRMS(remoteAudioStream);
 
-  const log = (t: string, k?: Log["k"]) => setLogs((L) => [{ t, k }, ...L].slice(0, 300));
+  const log = (t: string, k?: Log["k"]) => {
+    console.log(`[VoicePopup] ${t}`);
+    setLogs((L) => [{ t, k }, ...L].slice(0, 300));
+  };
 
   // Handle closing animation
   const handleClose = () => {
@@ -282,7 +285,6 @@ export default function VoicePopup({
             voice: "coral",
             instructions: config.systemPrompt,
             turn_detection: { type: "server_vad" },
-            max_response_output_tokens: 500,
           },
         });
         
