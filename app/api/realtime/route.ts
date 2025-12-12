@@ -11,7 +11,7 @@ export async function POST(req: NextRequest) {
   const model =
     searchParams.get("model") ||
     process.env.REALTIME_MODEL ||
-    "gpt-4o-realtime-preview";
+    "gpt-4o-mini-realtime-preview";
 
   const upstream = await fetch(
     `https://api.openai.com/v1/realtime?model=${encodeURIComponent(model)}`,

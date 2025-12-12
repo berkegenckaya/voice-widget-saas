@@ -178,7 +178,7 @@ export default function VoicePopup({
   }, [apiKey]);
 
   const MODEL = useMemo(
-    () => process.env.NEXT_PUBLIC_REALTIME_MODEL || "gpt-4o-realtime-preview",
+    () => process.env.NEXT_PUBLIC_REALTIME_MODEL || "gpt-4o-mini-realtime-preview",
     []
   );
 
@@ -282,6 +282,7 @@ export default function VoicePopup({
             voice: "coral",
             instructions: config.systemPrompt,
             turn_detection: { type: "server_vad" },
+            max_response_output_tokens: 500,
           },
         });
         
