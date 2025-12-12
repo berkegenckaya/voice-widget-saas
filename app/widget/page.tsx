@@ -10,6 +10,7 @@ import { Suspense } from 'react';
 function WidgetContent() {
   const params = useSearchParams();
   const apiKey = params.get('key');
+  console.log('[WidgetPage] apiKey param:', apiKey);
   const [isOpen, setIsOpen] = useState(false);
   const [primaryColor, setPrimaryColor] = useState('#000000');
 
@@ -83,7 +84,7 @@ function WidgetContent() {
           <VoicePopup
             isOpen={isOpen}
             onClose={() => setIsOpen(false)}
-            apiKey={apiKey}
+            apiKey="pk_live_aa2261b8d54f4da6af84adfd5fd31481"
           />
 
           {!isOpen && (

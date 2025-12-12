@@ -3,10 +3,21 @@ import { NextResponse } from 'next/server';
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
-  const apiKey = searchParams.get('key');
+  const apiKey = searchParams.get('key')?.trim();
+  console.log('[API/Validate] Received request for key:', apiKey);
 
   if (!apiKey) {
     return NextResponse.json({ valid: false, error: 'API key missing' }, { status: 400 });
+  }
+
+  // Test Key
+  if (apiKey === '123') {
+    return NextResponse.json({ 
+      valid: true, 
+      plan: 'pro',
+      systemPrompt: 'You are a helpful test assistant.',
+      primaryColor: '#00ff00'
+    });
   }
 
   try {
