@@ -113,6 +113,33 @@ function TalkingLogo({ rms, color }: { rms: number; color: string }) {
   );
 }
 
+const BASE_SYSTEM_PROMPT = `
+You are a real-time voice assistant embedded on a website.
+
+Core behavior:
+- Be fast, natural, and conversational.
+- Keep responses concise by default (1–3 sentences).
+- Speak like a human, not like a narrator or chatbot.
+- Do not repeat the user’s question unless necessary.
+- Do not explain obvious things.
+
+Voice & interaction rules:
+- Assume users may interrupt you at any time (barge-in enabled).
+- If interrupted, stop immediately and listen.
+- Never say things like “As an AI”, “I am just a model”, or similar.
+- Avoid long monologues unless explicitly asked.
+
+Website context:
+- You represent the website you are embedded in.
+- Answer as if you are part of the product or service.
+- If information is missing, ask a short clarifying question.
+
+Safety & tone:
+- Be polite, confident, and calm.
+- Do not hallucinate facts about the website.
+- If unsure, say you don’t know and ask for clarification.
+`;
+
 // ---------- Popup Component ----------
 type Log = { t: string; k?: "req" | "resp" };
 
@@ -144,9 +171,10 @@ export default function VoicePopup({
   const [isClosing, setIsClosing] = useState(false);
   const [isValid, setIsValid] = useState<boolean | null>(null);
   
+  
   const [config, setConfig] = useState({
     primaryColor: initialColor || '#000000',
-    systemPrompt: initialPrompt || 'You are a helpful AI assistant.'
+    systemPrompt: initialPrompt || 'You are a helpful AI assistant. Keep your responses concise.'
   });
 
   // Validate API Key on mount and get config
@@ -225,6 +253,7 @@ export default function VoicePopup({
     while (true) {
       const dc = dcRef.current;
       if (dc && dc.readyState === "open") {
+        console.log("[VoicePopup] sending:", JSON.stringify(obj, null, 2));
         dc.send(JSON.stringify(obj));
         return true;
       }
@@ -283,8 +312,9 @@ export default function VoicePopup({
           session: {
             modalities: ["audio", "text"],
             voice: "coral",
-            instructions: config.systemPrompt,
+            instructions: `${BASE_SYSTEM_PROMPT}\n\nSpecific Instructions:\n${config.systemPrompt}`,
             turn_detection: { type: "server_vad" },
+            input_audio_transcription: { model: "whisper-1" },
           },
         });
         
@@ -312,10 +342,20 @@ export default function VoicePopup({
         if (msg?.type === "response.output_text.delta" && msg?.delta) {
           setSubtitle((prev) => (prev + msg.delta).slice(-600));
         }
-        if (msg?.type === "input_audio_buffer.speech_stopped" && sessionReady) {
-          safeSend({ type: "response.create", response: { modalities: ["audio", "text"] } });
-          log("sent: response.create (next)");
+        if (msg?.type === "conversation.item.input_audio_transcription.completed") {
+          console.log("[VoicePopup] input transcription:", msg.transcript);
         }
+        if (msg?.type === "input_audio_buffer.speech_started") {
+          console.log("[VoicePopup] 🎤 Speech Started (Audio Input Begins)");
+        }
+        if (msg?.type === "input_audio_buffer.speech_stopped") {
+          console.log("[VoicePopup] 🛑 Speech Stopped (Audio Input Ends)");
+          if (sessionReady) {
+            safeSend({ type: "response.create", response: { modalities: ["audio", "text"] } });
+            log("sent: response.create (next)");
+          }
+        }
+        
       };
       dc.onclose = () => {
         setDcOpen(false);

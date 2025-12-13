@@ -22,7 +22,7 @@ export async function POST(req: Request) {
           api_key: apiKey,
           plan: 'free',
           usage_count: 0,
-          system_prompt: system_prompt || 'You are a helpful AI assistant.',
+          system_prompt: system_prompt || 'You are a helpful AI assistant. Keep your responses concise.',
           primary_color: primary_color || '#000000'
         }
       ])
