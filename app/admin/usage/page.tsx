@@ -175,7 +175,7 @@ export default function UsageDetailedPage() {
           />
           <InsightCard
             title="Total Talk Time"
-            value={`${Math.round(
+            value={`${Math.floor(
               customers.reduce((acc, c) => acc + (c.total_duration || 0), 0) /
                 60
             ).toLocaleString()}m`}

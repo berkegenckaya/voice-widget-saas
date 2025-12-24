@@ -56,13 +56,15 @@ export async function POST(req: Request) {
   if (!await checkAuth()) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   try {
-    const { email, system_prompt, primary_color } = await req.json();
+    const { email, username, password, system_prompt, primary_color } = await req.json();
     const apiKey = `pk_live_${uuidv4().replace(/-/g, '')}`;
 
     const { data, error } = await supabase
       .from('customers')
       .insert([{
         email,
+        username,
+        password,
         api_key: apiKey,
         system_prompt: system_prompt || 'You are a helpful AI assistant.',
         primary_color: primary_color || '#000000',
@@ -83,11 +85,16 @@ export async function PUT(req: Request) {
   if (!await checkAuth()) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   try {
-    const { id, system_prompt, primary_color } = await req.json();
+    const { id, username, password, system_prompt, primary_color } = await req.json();
+
+    const updateData: any = { username, system_prompt, primary_color };
+    if (password) {
+      updateData.password = password;
+    }
 
     const { data, error } = await supabase
       .from('customers')
-      .update({ system_prompt, primary_color })
+      .update(updateData)
       .eq('id', id)
       .select()
       .single();

@@ -24,6 +24,8 @@ import Link from "next/link";
 interface Customer {
   id: string;
   email: string;
+  username: string;
+  password?: string;
   api_key: string;
   system_prompt: string;
   primary_color: string;
@@ -37,12 +39,16 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState({
+    username: "",
+    password: "",
     system_prompt: "",
     primary_color: "",
   });
   const [isCreating, setIsCreating] = useState(false);
   const [newForm, setNewForm] = useState({
     email: "",
+    username: "",
+    password: "",
     system_prompt: "",
     primary_color: "#8B5CF6",
   });
@@ -85,7 +91,13 @@ export default function AdminDashboard() {
       });
       if (res.ok) {
         setIsCreating(false);
-        setNewForm({ email: "", system_prompt: "", primary_color: "#8B5CF6" });
+        setNewForm({
+          email: "",
+          username: "",
+          password: "",
+          system_prompt: "",
+          primary_color: "#8B5CF6",
+        });
         fetchCustomers();
       }
     } catch (error) {
@@ -129,6 +141,8 @@ export default function AdminDashboard() {
   const startEditing = (customer: Customer) => {
     setEditingId(customer.id);
     setEditForm({
+      username: customer.username || "",
+      password: "",
       system_prompt: customer.system_prompt,
       primary_color: customer.primary_color,
     });
@@ -307,6 +321,38 @@ export default function AdminDashboard() {
                   />
                 </div>
 
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-muted-foreground">
+                      Username
+                    </label>
+                    <input
+                      placeholder="johndoe"
+                      required
+                      value={newForm.username}
+                      onChange={(e) =>
+                        setNewForm({ ...newForm, username: e.target.value })
+                      }
+                      className="w-full px-4 py-2.5 bg-muted/50 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-muted-foreground">
+                      Password
+                    </label>
+                    <input
+                      placeholder="••••••••"
+                      type="password"
+                      required
+                      value={newForm.password}
+                      onChange={(e) =>
+                        setNewForm({ ...newForm, password: e.target.value })
+                      }
+                      className="w-full px-4 py-2.5 bg-muted/50 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all"
+                    />
+                  </div>
+                </div>
+
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-muted-foreground">
                     Brand Color
@@ -478,6 +524,10 @@ export default function AdminDashboard() {
                               {customer.plan || "free"}
                             </span>
                             <span>•</span>
+                            <span className="text-foreground font-medium">
+                              @{customer.username || "no-username"}
+                            </span>
+                            <span>•</span>
                             <span className="font-medium text-foreground">
                               {customer.usage_count || 0} calls
                             </span>
@@ -575,6 +625,41 @@ export default function AdminDashboard() {
                             className="w-full px-3 py-2 rounded-lg bg-background border border-border text-sm min-h-[100px] focus:ring-2 focus:ring-primary/20 outline-none"
                             placeholder="System Prompt"
                           />
+                        </div>
+                        <div className="grid grid-cols-2 gap-4">
+                          <div className="space-y-2">
+                            <label className="text-xs font-medium text-muted-foreground uppercase">
+                              Username
+                            </label>
+                            <input
+                              value={editForm.username}
+                              onChange={(e) =>
+                                setEditForm({
+                                  ...editForm,
+                                  username: e.target.value,
+                                })
+                              }
+                              className="w-full px-3 py-2 rounded-lg bg-background border border-border text-sm focus:ring-2 focus:ring-primary/20 outline-none"
+                              placeholder="Username"
+                            />
+                          </div>
+                          <div className="space-y-2">
+                            <label className="text-xs font-medium text-muted-foreground uppercase">
+                              New Password
+                            </label>
+                            <input
+                              type="password"
+                              value={editForm.password}
+                              onChange={(e) =>
+                                setEditForm({
+                                  ...editForm,
+                                  password: e.target.value,
+                                })
+                              }
+                              className="w-full px-3 py-2 rounded-lg bg-background border border-border text-sm focus:ring-2 focus:ring-primary/20 outline-none"
+                              placeholder="Leave blank to keep same"
+                            />
+                          </div>
                         </div>
                         <div className="space-y-2">
                           <label className="text-xs font-medium text-muted-foreground uppercase">
