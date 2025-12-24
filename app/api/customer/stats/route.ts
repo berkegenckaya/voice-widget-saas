@@ -29,24 +29,32 @@ export async function GET(req: Request) {
     }
 
     // Fetch usage logs for this customer in the given range
-    const { data: logs, error: logsError } = await supabase
+    // We try to select everything, but if it fails (likely missing columns), we fall back to a safe subset
+    let { data: logs, error: logsError } = await supabase
         .from('usage_logs')
-        .select('duration_seconds, input_tokens, output_tokens, created_at, origin_url')
+        .select('session_id, duration_seconds, input_tokens, output_tokens, created_at, origin_url, transcript, audio_url, summary')
         .eq('customer_id', customer.id)
         .gte('created_at', startDate.toISOString())
         .order('created_at', { ascending: true });
 
     if (logsError) {
-        return NextResponse.json({
-            customer,
-            stats: {
-                totalCalls: customer.usage_count || 0,
-                totalDuration: 0,
-                sessionCount: 0
-            },
-            dailyUsage: [],
-            sessions: []
-        });
+        // Fallback for missing columns (common if user hasn't run the last migration)
+        const { data: fallbackLogs, error: fallbackError } = await supabase
+            .from('usage_logs')
+            .select('session_id, duration_seconds, input_tokens, output_tokens, created_at, origin_url, transcript')
+            .eq('customer_id', customer.id)
+            .gte('created_at', startDate.toISOString())
+            .order('created_at', { ascending: true });
+
+        if (fallbackError) {
+            return NextResponse.json({
+                customer,
+                stats: { totalCalls: customer.usage_count || 0, totalDuration: 0, sessionCount: 0 },
+                dailyUsage: [],
+                sessions: []
+            });
+        }
+        logs = fallbackLogs;
     }
 
     const logData = logs || [];
@@ -111,10 +119,13 @@ export async function GET(req: Request) {
                 domain = s.origin_url;
             }
             return {
-                id: Math.random().toString(36).substr(2, 9),
+                id: s.session_id,
                 timestamp: s.created_at,
                 duration: s.duration_seconds || 0,
-                origin: domain
+                origin: domain,
+                transcript: s.transcript,
+                audio_url: s.audio_url,
+                summary: s.summary
             };
         });
 
