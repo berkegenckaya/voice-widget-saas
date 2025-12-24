@@ -179,6 +179,12 @@ export default function VoicePopup({
   const [isClosing, setIsClosing] = useState(false);
   const [isValid, setIsValid] = useState<boolean | null>(null);
 
+  // Stats tracking
+  const sessionIdRef = useRef<string | null>(null);
+  const startTimeRef = useRef<number | null>(null);
+  const totalInputTokensRef = useRef<number>(0);
+  const totalOutputTokensRef = useRef<number>(0);
+
   const [config, setConfig] = useState({
     primaryColor: initialColor || "#000000",
     systemPrompt:
@@ -437,6 +443,13 @@ export default function VoicePopup({
       }
 
       const answerSDP = await res.text();
+      const sId = res.headers.get("X-Session-Id");
+      if (sId) {
+        sessionIdRef.current = sId;
+        startTimeRef.current = Date.now();
+        log(`session started with id: ${sId}`);
+      }
+
       await pc.setRemoteDescription({ type: "answer", sdp: answerSDP });
       setIsConnected(true);
       log("setRemoteDescription: ok");
@@ -466,6 +479,29 @@ export default function VoicePopup({
     if (el?.srcObject) {
       (el.srcObject as MediaStream).getTracks().forEach((t) => t.stop());
       el.srcObject = null;
+    }
+
+    // Report stats
+    if (sessionIdRef.current && startTimeRef.current) {
+      const duration = Math.round((Date.now() - startTimeRef.current) / 1000);
+      const sId = sessionIdRef.current;
+
+      // Fire and forget reporting
+      fetch("/api/usage/report", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId: sId,
+          duration,
+          inputTokens: totalInputTokensRef.current,
+          outputTokens: totalOutputTokensRef.current,
+        }),
+      }).catch((err) => console.error("Report error:", err));
+
+      sessionIdRef.current = null;
+      startTimeRef.current = null;
+      totalInputTokensRef.current = 0;
+      totalOutputTokensRef.current = 0;
     }
   }
 

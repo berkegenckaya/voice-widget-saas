@@ -25,6 +25,8 @@ interface Customer {
   api_key: string;
   usage_count: number;
   plan: string;
+  total_duration: number;
+  session_count: number;
   created_at: string;
 }
 
@@ -51,7 +53,12 @@ export default function UsageDetailedPage() {
         return;
       }
       const data = await res.json();
-      setCustomers(data);
+      if (Array.isArray(data)) {
+        setCustomers(data);
+      } else {
+        console.error("API returned non-array data:", data);
+        setCustomers([]);
+      }
     } catch (error) {
       console.error("Failed to fetch", error);
     } finally {
@@ -167,16 +174,25 @@ export default function UsageDetailedPage() {
             trend="up"
           />
           <InsightCard
-            title="Avg. Usage / Key"
-            value={avgUsage.toLocaleString()}
-            subValue="Based on all widgets"
-            trend="neutral"
+            title="Total Talk Time"
+            value={`${Math.round(
+              customers.reduce((acc, c) => acc + (c.total_duration || 0), 0) /
+                60
+            ).toLocaleString()}m`}
+            subValue="Across all sessions"
+            trend="up"
           />
           <InsightCard
-            title="Highest Usage"
-            value={maxUsage.toLocaleString()}
-            subValue="Power user peak"
-            trend="up"
+            title="Avg. Duration"
+            value={`${Math.round(
+              customers.reduce((acc, c) => acc + (c.total_duration || 0), 0) /
+                (customers.reduce(
+                  (acc, c) => acc + (c.session_count || 0),
+                  0
+                ) || 1)
+            )}s`}
+            subValue="Per handshake"
+            trend="neutral"
           />
           <InsightCard
             title="Active Keys"
@@ -250,30 +266,42 @@ export default function UsageDetailedPage() {
                       />
                     </div>
                   </th>
-                  <th className="px-6 py-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider min-w-[200px]">
-                    Usage Progress
+                  <th className="px-6 py-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider min-w-[150px]">
+                    Progress
+                  </th>
+                  <th
+                    className="px-6 py-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground transition-colors group/th"
+                    onClick={() => handleSort("session_count")}
+                  >
+                    <div className="flex items-center gap-2">
+                      Sessions
+                      <SortIcon
+                        active={sortConfig.key === "session_count"}
+                        direction={sortConfig.direction}
+                      />
+                    </div>
                   </th>
                   <th
                     className="px-6 py-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider text-right cursor-pointer hover:text-foreground transition-colors group/th"
-                    onClick={() => handleSort("usage_count")}
+                    onClick={() => handleSort("total_duration")}
                   >
                     <div className="flex items-center justify-end gap-2">
-                      Total Calls
+                      Time
                       <SortIcon
-                        active={sortConfig.key === "usage_count"}
+                        active={sortConfig.key === "total_duration"}
                         direction={sortConfig.direction}
                       />
                     </div>
                   </th>
                   <th className="px-6 py-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider text-right">
-                    Key Status
+                    Status
                   </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/50">
                 {filteredCustomers.map((customer) => {
                   const plan = customer.plan || "free";
-                  const limit = plan === "pro" ? 5000 : 100; // Mock limits for visual context
+                  const limit = plan === "pro" ? 5000 : 100;
                   const percentage = Math.min(
                     ((customer.usage_count || 0) / limit) * 100,
                     100
@@ -313,12 +341,6 @@ export default function UsageDetailedPage() {
                       </td>
                       <td className="px-6 py-4">
                         <div className="space-y-1.5">
-                          <div className="flex justify-between text-[10px] text-muted-foreground">
-                            <span>
-                              {percentage.toFixed(1)}% of{" "}
-                              {limit.toLocaleString()}
-                            </span>
-                          </div>
                           <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
                             <div
                               className={cn(
@@ -334,10 +356,19 @@ export default function UsageDetailedPage() {
                           </div>
                         </div>
                       </td>
-                      <td className="px-6 py-4 text-right">
-                        <span className="font-semibold text-sm">
-                          {customer.usage_count?.toLocaleString() || 0}
+                      <td className="px-6 py-4">
+                        <span className="text-sm font-medium">
+                          {customer.session_count || 0}
                         </span>
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        <div className="font-semibold text-sm">
+                          {Math.floor((customer.total_duration || 0) / 60)}m{" "}
+                          {(customer.total_duration || 0) % 60}s
+                        </div>
+                        <div className="text-[10px] text-muted-foreground">
+                          {customer.usage_count || 0} hits
+                        </div>
                       </td>
                       <td className="px-6 py-4 text-right">
                         <div className="flex items-center justify-end gap-1.5">
@@ -361,7 +392,7 @@ export default function UsageDetailedPage() {
                 })}
                 {filteredCustomers.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="px-6 py-12 text-center">
+                    <td colSpan={6} className="px-6 py-12 text-center">
                       <div className="flex flex-col items-center gap-2">
                         <BarChart3 className="w-8 h-8 text-muted-foreground/30" />
                         <p className="text-muted-foreground">

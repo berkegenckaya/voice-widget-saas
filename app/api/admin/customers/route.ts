@@ -12,13 +12,44 @@ async function checkAuth() {
 export async function GET() {
   if (!await checkAuth()) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const { data, error } = await supabase
+  // Fetch customers
+  const { data: customers, error: custError } = await supabase
     .from('customers')
     .select('*')
     .order('created_at', { ascending: false });
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json(data);
+  if (custError) return NextResponse.json({ error: custError.message }, { status: 500 });
+
+  // Fetch log aggregates
+  let { data: logs, error: logsError } = await supabase
+    .from('usage_logs')
+    .select('customer_id, duration_seconds, input_tokens, output_tokens');
+
+  if (logsError) {
+    console.warn("Usage logs table might be missing or inaccessible:", logsError.message);
+    // If table doesn't exist, we just return empty logs so the UI still works
+    logs = [];
+  }
+
+  // Aggregate logs in JS
+  const logData = logs || [];
+  const customerStats = customers.map(customer => {
+    const customerLogs = logData.filter(l => l.customer_id === customer.id);
+    const totalDuration = customerLogs.reduce((acc, l) => acc + (l.duration_seconds || 0), 0);
+    const totalInputTokens = customerLogs.reduce((acc, l) => acc + (l.input_tokens || 0), 0);
+    const totalOutputTokens = customerLogs.reduce((acc, l) => acc + (l.output_tokens || 0), 0);
+    const sessionCount = customerLogs.length;
+
+    return {
+      ...customer,
+      total_duration: totalDuration,
+      total_input_tokens: totalInputTokens,
+      total_output_tokens: totalOutputTokens,
+      session_count: sessionCount
+    };
+  });
+
+  return NextResponse.json(customerStats);
 }
 
 export async function POST(req: Request) {
@@ -30,8 +61,8 @@ export async function POST(req: Request) {
 
     const { data, error } = await supabase
       .from('customers')
-      .insert([{ 
-        email, 
+      .insert([{
+        email,
         api_key: apiKey,
         system_prompt: system_prompt || 'You are a helpful AI assistant.',
         primary_color: primary_color || '#000000',

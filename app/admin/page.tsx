@@ -62,7 +62,12 @@ export default function AdminDashboard() {
         return;
       }
       const data = await res.json();
-      setCustomers(data);
+      if (Array.isArray(data)) {
+        setCustomers(data);
+      } else {
+        console.error("API returned non-array data:", data);
+        setCustomers([]);
+      }
     } catch (error) {
       console.error("Failed to fetch", error);
     } finally {
