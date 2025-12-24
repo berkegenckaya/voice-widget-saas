@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import {
   Activity,
@@ -16,8 +16,16 @@ import {
   ChevronRight,
   TrendingUp,
 } from "lucide-react";
+import {
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  AreaChart,
+  Area,
+} from "recharts";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import Link from "next/link";
 
 interface Stats {
@@ -36,18 +44,21 @@ interface Customer {
   plan: string;
 }
 
+interface DailyData {
+  date: string;
+  calls: number;
+  duration: number;
+}
+
 export default function CustomerDashboard() {
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
+  const [dailyData, setDailyData] = useState<DailyData[]>([]);
   const [loading, setLoading] = useState(true);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const router = useRouter();
 
-  useEffect(() => {
-    fetchData();
-  }, []);
-
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     try {
       const res = await fetch("/api/customer/stats");
       if (res.status === 401) {
@@ -57,12 +68,17 @@ export default function CustomerDashboard() {
       const data = await res.json();
       setCustomer(data.customer);
       setStats(data.stats);
+      setDailyData(data.dailyUsage || []);
     } catch (err) {
-      console.error("Failed to fetch dashboard data");
+      console.error("Failed to fetch dashboard data", err);
     } finally {
       setLoading(false);
     }
-  };
+  }, [router]);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
 
   const handleLogout = async () => {
     await fetch("/api/auth/customer/logout", { method: "POST" });
@@ -100,7 +116,7 @@ export default function CustomerDashboard() {
 
       {/* Navigation */}
       <nav className="border-b border-white/5 bg-black/40 backdrop-blur-xl sticky top-0 z-50">
-        <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="bg-primary/10 p-2 rounded-xl">
               <Activity className="w-5 h-5 text-primary" />
@@ -128,14 +144,14 @@ export default function CustomerDashboard() {
         </div>
       </nav>
 
-      <main className="max-w-6xl mx-auto px-6 py-10">
+      <main className="max-w-7xl mx-auto px-6 py-10">
         {/* Welcome Section */}
         <div className="mb-10">
           <h1 className="text-3xl font-bold text-white mb-2">
             Hello, @{customer.username}
           </h1>
           <p className="text-muted-foreground">
-            Here's an overview of your voice assistant's activity.
+            Here&apos;s an overview of your voice assistant&apos;s activity.
           </p>
         </div>
 
@@ -162,6 +178,115 @@ export default function CustomerDashboard() {
             icon={<BarChart3 className="w-4 h-4 text-purple-500" />}
             trend="Logged interactions"
           />
+        </div>
+
+        {/* Analytics Snapshot */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-10">
+          <div className="lg:col-span-2 bg-[#121214] border border-white/5 rounded-3xl p-8 shadow-xl">
+            <div className="flex items-center justify-between mb-8">
+              <div className="flex items-center gap-3">
+                <TrendingUp className="w-5 h-5 text-primary" />
+                <h2 className="text-xl font-bold text-white">Usage snapshot</h2>
+              </div>
+              <Link href="/customer/analytics">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-8 gap-2 border-primary/20 text-primary hover:bg-primary/10"
+                >
+                  <span>Deep Dive</span>
+                  <ChevronRight className="w-4 h-4" />
+                </Button>
+              </Link>
+            </div>
+
+            <div className="h-[300px] w-full mt-4">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={dailyData.slice(-7)}>
+                  <defs>
+                    <linearGradient id="colorCalls" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#8B5CF6" stopOpacity={0.3} />
+                      <stop offset="95%" stopColor="#8B5CF6" stopOpacity={0} />
+                    </linearGradient>
+                    <linearGradient
+                      id="colorDuration"
+                      x1="0"
+                      y1="0"
+                      x2="0"
+                      y2="1"
+                    >
+                      <stop offset="5%" stopColor="#3B82F6" stopOpacity={0.3} />
+                      <stop offset="95%" stopColor="#3B82F6" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    stroke="#ffffff05"
+                    vertical={false}
+                  />
+                  <XAxis
+                    dataKey="date"
+                    stroke="#4b5563"
+                    fontSize={10}
+                    tickLine={false}
+                    axisLine={false}
+                    dy={10}
+                  />
+                  <YAxis
+                    stroke="#4b5563"
+                    fontSize={10}
+                    tickLine={false}
+                    axisLine={false}
+                    dx={-10}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: "#18181b",
+                      border: "1px solid #ffffff10",
+                      borderRadius: "12px",
+                    }}
+                    itemStyle={{ fontSize: "12px" }}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="calls"
+                    name="Sessions"
+                    stroke="#8B5CF6"
+                    strokeWidth={3}
+                    fillOpacity={1}
+                    fill="url(#colorCalls)"
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="duration"
+                    name="Minutes"
+                    stroke="#3B82F6"
+                    strokeWidth={3}
+                    fillOpacity={1}
+                    fill="url(#colorDuration)"
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          <div className="bg-[#121214] border border-white/5 rounded-3xl p-8 shadow-xl flex flex-col justify-center items-center text-center">
+            <div className="bg-blue-500/10 p-4 rounded-full mb-6">
+              <Globe className="w-8 h-8 text-blue-400" />
+            </div>
+            <h3 className="text-xl font-bold text-white mb-3">
+              Want more details?
+            </h3>
+            <p className="text-sm text-gray-500 mb-8 leading-relaxed">
+              View detailed connection history, daily, weekly, and monthly
+              trends to optimize your widget performance.
+            </p>
+            <Link href="/customer/analytics" className="w-full">
+              <Button className="w-full h-12 rounded-2xl bg-primary hover:bg-primary/90">
+                Open Full Analytics
+              </Button>
+            </Link>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -289,7 +414,7 @@ export default function CustomerDashboard() {
                   </label>
                   <div className="bg-black/30 rounded-xl p-4 border border-white/5">
                     <p className="text-sm text-gray-400 leading-relaxed italic line-clamp-4">
-                      "{customer.system_prompt}"
+                      &quot;{customer.system_prompt}&quot;
                     </p>
                   </div>
                 </div>
