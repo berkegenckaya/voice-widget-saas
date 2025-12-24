@@ -54,7 +54,7 @@ export async function GET(req: Request) {
                 sessions: []
             });
         }
-        logs = fallbackLogs;
+        logs = fallbackLogs as any;
     }
 
     const logData = logs || [];
