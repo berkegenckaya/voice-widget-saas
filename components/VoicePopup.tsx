@@ -31,12 +31,15 @@ function useAudioRMS(stream?: MediaStream | null) {
       }
 
       if (!ctxRef.current) {
-        ctxRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
+        ctxRef.current = new (window.AudioContext ||
+          (window as any).webkitAudioContext)();
       }
       const ctx = ctxRef.current;
 
       if (ctx.state === "suspended") {
-        try { await ctx.resume(); } catch {}
+        try {
+          await ctx.resume();
+        } catch {}
       }
       setCtxState(ctx.state);
 
@@ -48,7 +51,9 @@ function useAudioRMS(stream?: MediaStream | null) {
       src.connect(analyser);
 
       analyserRef.current = analyser;
-      dataRef.current = new Uint8Array(new ArrayBuffer(analyser.frequencyBinCount));
+      dataRef.current = new Uint8Array(
+        new ArrayBuffer(analyser.frequencyBinCount)
+      );
 
       const tick = () => {
         const a = analyserRef.current;
@@ -72,7 +77,9 @@ function useAudioRMS(stream?: MediaStream | null) {
 
     return () => {
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
-      try { src?.disconnect(); } catch {}
+      try {
+        src?.disconnect();
+      } catch {}
       analyserRef.current = null;
       dataRef.current = null;
     };
@@ -151,12 +158,12 @@ interface VoicePopupProps {
   systemPrompt?: string;
 }
 
-export default function VoicePopup({ 
-  isOpen, 
-  onClose, 
+export default function VoicePopup({
+  isOpen,
+  onClose,
   apiKey,
   primaryColor: initialColor,
-  systemPrompt: initialPrompt
+  systemPrompt: initialPrompt,
 }: VoicePopupProps) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const pcRef = useRef<RTCPeerConnection | null>(null);
@@ -165,16 +172,18 @@ export default function VoicePopup({
   const [isConnected, setIsConnected] = useState(false);
   const [dcOpen, setDcOpen] = useState(false);
   const [sessionReady, setSessionReady] = useState(false);
-  const [remoteAudioStream, setRemoteAudioStream] = useState<MediaStream | null>(null);
+  const [remoteAudioStream, setRemoteAudioStream] =
+    useState<MediaStream | null>(null);
   const [logs, setLogs] = useState<Log[]>([]);
   const [subtitle, setSubtitle] = useState<string>("");
   const [isClosing, setIsClosing] = useState(false);
   const [isValid, setIsValid] = useState<boolean | null>(null);
-  
-  
+
   const [config, setConfig] = useState({
-    primaryColor: initialColor || '#000000',
-    systemPrompt: initialPrompt || 'You are a helpful AI assistant. Keep your responses concise.'
+    primaryColor: initialColor || "#000000",
+    systemPrompt:
+      initialPrompt ||
+      "You are a helpful AI assistant. Keep your responses concise.",
   });
 
   // Validate API Key on mount and get config
@@ -189,15 +198,16 @@ export default function VoicePopup({
         const res = await fetch(`/api/validate?key=${apiKey}`);
         const data = await res.json();
         setIsValid(data.valid);
-        
+
         if (data.valid) {
           setConfig({
-            primaryColor: data.primaryColor || '#000000',
-            systemPrompt: data.systemPrompt || 'You are a helpful AI assistant.'
+            primaryColor: data.primaryColor || "#000000",
+            systemPrompt:
+              data.systemPrompt || "You are a helpful AI assistant.",
           });
         }
       } catch (e) {
-        console.error('Validation error:', e);
+        console.error("Validation error:", e);
         setIsValid(false);
       }
     }
@@ -206,7 +216,9 @@ export default function VoicePopup({
   }, [apiKey]);
 
   const MODEL = useMemo(
-    () => process.env.NEXT_PUBLIC_REALTIME_MODEL || "gpt-4o-mini-realtime-preview-2024-12-17",
+    () =>
+      process.env.NEXT_PUBLIC_REALTIME_MODEL ||
+      "gpt-4o-mini-realtime-preview-2024-12-17",
     []
   );
 
@@ -217,7 +229,8 @@ export default function VoicePopup({
     }
   }, [isOpen]);
 
-  const { rms, hasAudioTrack, ctxState, resume } = useAudioRMS(remoteAudioStream);
+  const { rms, hasAudioTrack, ctxState, resume } =
+    useAudioRMS(remoteAudioStream);
 
   const log = (t: string, k?: Log["k"]) => {
     console.log(`[VoicePopup] ${t}`);
@@ -239,7 +252,9 @@ export default function VoicePopup({
       return (
         <div className="fixed bottom-4 right-4 bg-red-500 text-white p-4 rounded-lg shadow-lg z-50">
           Invalid API Key
-          <button onClick={onClose} className="ml-2 underline">Close</button>
+          <button onClick={onClose} className="ml-2 underline">
+            Close
+          </button>
         </div>
       );
     }
@@ -271,12 +286,16 @@ export default function VoicePopup({
       setSessionReady(false);
       setSubtitle("");
 
-      const pc = new RTCPeerConnection({ iceServers: [{ urls: ["stun:stun.l.google.com:19302"] }] });
+      const pc = new RTCPeerConnection({
+        iceServers: [{ urls: ["stun:stun.l.google.com:19302"] }],
+      });
       pcRef.current = pc;
 
-      pc.oniceconnectionstatechange = () => log(`ice: ${pc.iceConnectionState}`);
+      pc.oniceconnectionstatechange = () =>
+        log(`ice: ${pc.iceConnectionState}`);
       pc.onconnectionstatechange = () => log(`pc: ${pc.connectionState}`);
-      pc.onicegatheringstatechange = () => log(`iceGather: ${pc.iceGatheringState}`);
+      pc.onicegatheringstatechange = () =>
+        log(`iceGather: ${pc.iceGatheringState}`);
 
       pc.addTransceiver("audio", { direction: "recvonly" });
 
@@ -289,14 +308,20 @@ export default function VoicePopup({
           if (audioRef.current) {
             audioRef.current.srcObject = remoteStream;
             audioRef.current.muted = false;
-            audioRef.current.play().catch((err) => log(`audio.play err: ${String(err)}`));
+            audioRef.current
+              .play()
+              .catch((err) => log(`audio.play err: ${String(err)}`));
           }
           log("remote audio attached");
         }
       };
 
       const mic = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
       });
       mic.getTracks().forEach((t) => pc.addTrack(t, mic));
       log("mic: attached");
@@ -317,14 +342,15 @@ export default function VoicePopup({
             input_audio_transcription: { model: "whisper-1" },
           },
         });
-        
+
         // Trigger initial greeting
         setTimeout(() => {
           safeSend({
             type: "response.create",
             response: {
               modalities: ["audio", "text"],
-              instructions: "Say a very short greeting like 'Hello, how can I help you?' based on your persona.",
+              instructions:
+                "Say a very short greeting like 'Hello, how can I help you?' based on your persona.",
             },
           });
         }, 500);
@@ -334,15 +360,22 @@ export default function VoicePopup({
       dc.onmessage = (e) => {
         const s = e.data?.toString?.() ?? "";
         let msg: any = null;
-        try { msg = JSON.parse(s); } catch {}
-        if (msg?.type === "session.created" || msg?.type === "session.updated") {
+        try {
+          msg = JSON.parse(s);
+        } catch {}
+        if (
+          msg?.type === "session.created" ||
+          msg?.type === "session.updated"
+        ) {
           setSessionReady(true);
           log("session ready");
         }
         if (msg?.type === "response.output_text.delta" && msg?.delta) {
           setSubtitle((prev) => (prev + msg.delta).slice(-600));
         }
-        if (msg?.type === "conversation.item.input_audio_transcription.completed") {
+        if (
+          msg?.type === "conversation.item.input_audio_transcription.completed"
+        ) {
           console.log("[VoicePopup] input transcription:", msg.transcript);
         }
         if (msg?.type === "input_audio_buffer.speech_started") {
@@ -351,11 +384,13 @@ export default function VoicePopup({
         if (msg?.type === "input_audio_buffer.speech_stopped") {
           console.log("[VoicePopup] 🛑 Speech Stopped (Audio Input Ends)");
           if (sessionReady) {
-            safeSend({ type: "response.create", response: { modalities: ["audio", "text"] } });
+            safeSend({
+              type: "response.create",
+              response: { modalities: ["audio", "text"] },
+            });
             log("sent: response.create (next)");
           }
         }
-        
       };
       dc.onclose = () => {
         setDcOpen(false);
@@ -382,12 +417,15 @@ export default function VoicePopup({
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 15000);
 
-      const res = await fetch(`/api/realtime?model=${encodeURIComponent(MODEL)}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/sdp" },
-        body: localSDP,
-        signal: controller.signal,
-      }).catch((e) => {
+      const res = await fetch(
+        `/api/realtime?model=${encodeURIComponent(MODEL)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/sdp" },
+          body: localSDP,
+          signal: controller.signal,
+        }
+      ).catch((e) => {
         throw new Error("fetch failed: " + (e?.message ?? String(e)));
       });
       clearTimeout(timer);
@@ -415,7 +453,9 @@ export default function VoicePopup({
     setRemoteAudioStream(null);
     setSubtitle("");
 
-    try { dcRef.current?.close(); } catch {}
+    try {
+      dcRef.current?.close();
+    } catch {}
     try {
       pcRef.current?.getSenders().forEach((s) => s.track?.stop());
       pcRef.current?.close();
@@ -434,21 +474,23 @@ export default function VoicePopup({
   return (
     <>
       {/* Backdrop - Transparent to show parent page */}
-      <div 
+      <div
         className="fixed inset-0 z-40 bg-transparent"
         onClick={handleClose}
         style={{
-          animation: isClosing ? 'fadeOut 0.4s ease-out' : 'fadeIn 0.4s ease-out',
+          animation: isClosing
+            ? "fadeOut 0.4s ease-out"
+            : "fadeIn 0.4s ease-out",
         }}
       />
-      
+
       {/* Popup */}
-      <div 
+      <div
         className="fixed z-50 w-full max-w-[500px] h-[80px] overflow-hidden rounded-3xl shadow-2xl bg-background"
         style={{
-          animation: isClosing 
-            ? 'slideOutPopup 0.4s cubic-bezier(0.16, 1, 0.3, 1)' 
-            : 'slideInPopup 0.4s cubic-bezier(0.16, 1, 0.3, 1)',
+          animation: isClosing
+            ? "slideOutPopup 0.4s cubic-bezier(0.16, 1, 0.3, 1)"
+            : "slideInPopup 0.4s cubic-bezier(0.16, 1, 0.3, 1)",
         }}
       >
         {/* Content - Horizontal Layout */}
@@ -457,28 +499,30 @@ export default function VoicePopup({
           <div className="flex-shrink-0">
             <TalkingLogo rms={rms} color={config.primaryColor} />
           </div>
-          
+
           {/* Right: Text + Button */}
           <div className="flex-1 flex items-center justify-between gap-4">
             <div className="flex-1">
               <p className="text-sm font-medium text-foreground">
-                {isConnected && sessionReady ? "Listening..." : "Voice Assistant"}
+                {isConnected && sessionReady
+                  ? "Listening..."
+                  : "Voice Assistant"}
               </p>
               <p className="text-xs text-muted-foreground mt-0.5">
                 {isConnected ? "Speak to interact" : "Start a conversation"}
               </p>
             </div>
-            
+
             {/* Action Button */}
             <Button
               onClick={isConnected ? stop : start}
               className={`rounded-full px-6 py-6 text-base font-medium ${
-                isConnected 
-                  ? "bg-destructive hover:bg-destructive/90" 
+                isConnected
+                  ? "bg-destructive hover:bg-destructive/90"
                   : "hover:opacity-90 text-white"
               }`}
               style={{
-                backgroundColor: isConnected ? undefined : config.primaryColor
+                backgroundColor: isConnected ? undefined : config.primaryColor,
               }}
             >
               {isConnected ? "Stop" : "Start"}
@@ -496,7 +540,13 @@ export default function VoicePopup({
           </Button>
         </div>
 
-        <audio ref={audioRef} autoPlay playsInline muted={false} className="hidden" />
+        <audio
+          ref={audioRef}
+          autoPlay
+          playsInline
+          muted={false}
+          className="hidden"
+        />
       </div>
     </>
   );
