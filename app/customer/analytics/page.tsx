@@ -9,6 +9,8 @@ import {
   Zap,
   TrendingUp,
   History,
+  MessageSquare,
+  X,
 } from "lucide-react";
 import {
   XAxis,
@@ -29,6 +31,9 @@ interface Session {
   timestamp: string;
   duration: number;
   origin: string;
+  transcript?: { role: "user" | "assistant"; content: string }[];
+  audio_url?: string;
+  summary?: string;
 }
 
 interface DailyData {
@@ -40,8 +45,10 @@ interface DailyData {
 export default function AnalyticsPage() {
   const [dailyData, setDailyData] = useState<DailyData[]>([]);
   const [sessions, setSessions] = useState<Session[]>([]);
-  const [range, setRange] = useState("7d");
+  const [range, setRange] = useState("24h");
   const [loading, setLoading] = useState(true);
+  const [selectedSession, setSelectedSession] = useState<Session | null>(null);
+  const [showTranscript, setShowTranscript] = useState(false);
   const router = useRouter();
 
   const fetchData = useCallback(async () => {
@@ -374,13 +381,27 @@ export default function AnalyticsPage() {
                         </td>
 
                         <td className="px-8 py-5 text-right">
-                          <div className="flex flex-col items-end">
-                            <span className="text-sm font-bold text-white">
-                              {formatDate(session.timestamp)}
-                            </span>
-                            <span className="text-[10px] text-gray-500 font-medium">
-                              UTC
-                            </span>
+                          <div className="flex flex-col items-end gap-2">
+                            <div className="flex flex-col items-end">
+                              <span className="text-sm font-bold text-white">
+                                {formatDate(session.timestamp)}
+                              </span>
+                              <span className="text-[10px] text-gray-500 font-medium">
+                                UTC
+                              </span>
+                            </div>
+                            {session.transcript &&
+                              session.transcript.length > 0 && (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => setSelectedSession(session)}
+                                  className="h-7 px-3 text-[10px] border-primary/20 text-primary hover:bg-primary/10 rounded-lg gap-1.5"
+                                >
+                                  <MessageSquare className="w-3 h-3" />
+                                  View Details
+                                </Button>
+                              )}
                           </div>
                         </td>
                       </tr>
@@ -405,6 +426,126 @@ export default function AnalyticsPage() {
             </div>
           </div>
         </div>
+
+        {/* Transcript Modal */}
+        {selectedSession && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+            <div
+              className="absolute inset-0 bg-black/80 backdrop-blur-sm"
+              onClick={() => setSelectedSession(null)}
+            />
+            <div className="relative w-full max-w-2xl bg-[#121214] border border-white/10 rounded-[2rem] shadow-2xl overflow-hidden flex flex-col max-h-[80vh]">
+              {/* Header */}
+              <div className="p-6 border-b border-white/5 flex items-center justify-between bg-gradient-to-r from-white/[0.02] to-transparent">
+                <div className="flex items-center gap-3">
+                  <div className="bg-primary/10 p-2 rounded-xl">
+                    <MessageSquare className="w-5 h-5 text-primary" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-bold text-white">
+                      Conversation Transcript
+                    </h3>
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-widest mt-0.5">
+                      Session #{selectedSession.id.slice(0, 8)}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-4">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => {
+                      setSelectedSession(null);
+                      setShowTranscript(false);
+                    }}
+                    className="rounded-full hover:bg-white/5"
+                  >
+                    <X className="w-4 h-4" />
+                  </Button>
+                </div>
+              </div>
+
+              {/* Content */}
+              <div className="flex-1 overflow-y-auto p-6 space-y-6">
+                {selectedSession.audio_url && (
+                  <div className="flex items-center gap-2 bg-black/40 px-3 py-1.5 rounded-xl border border-white/5">
+                    <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">
+                      Recording
+                    </span>
+                    <audio
+                      src={selectedSession.audio_url}
+                      controls
+                      className="h-8 w-full  custom-audio-player opacity-80 hover:opacity-100 transition-opacity"
+                    />
+                  </div>
+                )}
+                {selectedSession.summary && (
+                  <div className="bg-primary/5 border border-primary/20 rounded-2xl p-5 mb-2">
+                    <h4 className="text-[10px] text-primary font-bold uppercase tracking-widest mb-2">
+                      Summary
+                    </h4>
+                    <p className="text-sm text-gray-300 leading-relaxed italic">
+                      "{selectedSession.summary}"
+                    </p>
+                  </div>
+                )}
+
+                {/*   <div className="space-y-4">
+                  <Button
+                    variant="ghost"
+                    onClick={() => setShowTranscript(!showTranscript)}
+                    className="w-full justify-between text-[10px] font-bold uppercase tracking-widest text-gray-500 hover:text-white hover:bg-white/5 py-6"
+                  >
+                    <span>Full Conversation History</span>
+                    <span className="text-lg">
+                      {showTranscript ? "−" : "+"}
+                    </span>
+                  </Button>
+
+                  {showTranscript && (
+                    <div className="space-y-6 pt-2 animate-in fade-in slide-in-from-top-2 duration-300">
+                      {selectedSession.transcript?.map((msg, i) => (
+                        <div
+                          key={i}
+                          className={`flex flex-col ${
+                            msg.role === "user" ? "items-end" : "items-start"
+                          }`}
+                        >
+                          <div
+                            className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm ${
+                              msg.role === "user"
+                                ? "bg-primary text-black font-medium rounded-tr-none"
+                                : "bg-white/5 text-gray-300 border border-white/5 rounded-tl-none"
+                            }`}
+                          >
+                            {msg.content}
+                          </div>
+                          <span className="text-[9px] uppercase tracking-widest font-bold text-gray-600 mt-1.5 px-1">
+                            {msg.role === "user" ? "Visitor" : "AI Assistant"}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div> */}
+              </div>
+
+              {/* Footer */}
+              <div className="p-6 bg-black/20 border-t border-white/5 flex justify-end">
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setSelectedSession(null);
+                    setShowTranscript(false);
+                  }}
+                  className="rounded-xl border-white/10"
+                >
+                  Close
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
       </main>
     </div>
   );

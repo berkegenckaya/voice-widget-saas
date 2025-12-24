@@ -142,7 +142,6 @@ Website context:
 - If information is missing, ask a short clarifying question.
 
 Safety & tone:
-- Be polite, confident, and calm.
 - Do not hallucinate facts about the website.
 - If unsure, say you don’t know and ask for clarification.
 `;
@@ -182,8 +181,27 @@ export default function VoicePopup({
   // Stats tracking
   const sessionIdRef = useRef<string | null>(null);
   const startTimeRef = useRef<number | null>(null);
+  const [totalInputTokens, setTotalInputTokens] = useState(0);
+  const [totalOutputTokens, setTotalOutputTokens] = useState(0);
+  const [transcript, setTranscript] = useState<
+    { role: "user" | "assistant"; content: string }[]
+  >([]);
+
   const totalInputTokensRef = useRef<number>(0);
   const totalOutputTokensRef = useRef<number>(0);
+  const transcriptRef = useRef<
+    { role: "user" | "assistant"; content: string }[]
+  >([]);
+
+  // Recording refs
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+  const streamDestRef = useRef<MediaStreamAudioDestinationNode | null>(null);
+
+  // Sync ref with state for use in cleanup/stop
+  useEffect(() => {
+    transcriptRef.current = transcript;
+  }, [transcript]);
 
   const [config, setConfig] = useState({
     primaryColor: initialColor || "#000000",
@@ -311,6 +329,15 @@ export default function VoicePopup({
           remoteStream.addTrack(e.track);
           setRemoteAudioStream(remoteStream);
 
+          // Connect remote stream to mixer
+          try {
+            const remoteSource =
+              audioContext.createMediaStreamSource(remoteStream);
+            remoteSource.connect(dest);
+          } catch (err) {
+            console.warn("Failed to connect remote audio to mixer:", err);
+          }
+
           if (audioRef.current) {
             audioRef.current.srcObject = remoteStream;
             audioRef.current.muted = false;
@@ -332,6 +359,26 @@ export default function VoicePopup({
       mic.getTracks().forEach((t) => pc.addTrack(t, mic));
       log("mic: attached");
 
+      // Setup mixed recording
+      const audioContext = new (window.AudioContext ||
+        (window as any).webkitAudioContext)();
+      const dest = audioContext.createMediaStreamDestination();
+      streamDestRef.current = dest;
+
+      const micSource = audioContext.createMediaStreamSource(mic);
+      micSource.connect(dest);
+
+      const recorder = new MediaRecorder(dest.stream, {
+        mimeType: "audio/webm",
+      });
+      recorderRef.current = recorder;
+      chunksRef.current = [];
+      recorder.ondataavailable = (e) => {
+        if (e.data.size > 0) chunksRef.current.push(e.data);
+      };
+      recorder.start();
+      log("recording: started");
+
       const dc = pc.createDataChannel("oai-events");
       dcRef.current = dc;
 
@@ -349,14 +396,14 @@ export default function VoicePopup({
           },
         });
 
-        // Trigger initial greeting
+        // Trigger initial greeting - make it more neutral or let persona decide
         setTimeout(() => {
           safeSend({
             type: "response.create",
             response: {
               modalities: ["audio", "text"],
               instructions:
-                "Say a very short greeting like 'Hello, how can I help you?' based on your persona.",
+                "Say a very short, polite greeting in the language most likely to be used by visitors of this site, or keep it short enough to be understood internationally. For example: 'Hello! How can I help you today?' or 'Merhaba! Size nasıl yardımcı olabilirim?'",
             },
           });
         }, 500);
@@ -383,6 +430,21 @@ export default function VoicePopup({
           msg?.type === "conversation.item.input_audio_transcription.completed"
         ) {
           console.log("[VoicePopup] input transcription:", msg.transcript);
+          if (msg.transcript) {
+            setTranscript((prev) => [
+              ...prev,
+              { role: "user", content: msg.transcript },
+            ]);
+          }
+        }
+        if (msg?.type === "response.audio_transcript.done") {
+          console.log("[VoicePopup] assistant transcription:", msg.transcript);
+          if (msg.transcript) {
+            setTranscript((prev) => [
+              ...prev,
+              { role: "assistant", content: msg.transcript },
+            ]);
+          }
         }
         if (msg?.type === "input_audio_buffer.speech_started") {
           console.log("[VoicePopup] 🎤 Speech Started (Audio Input Begins)");
@@ -459,12 +521,22 @@ export default function VoicePopup({
     }
   }
 
-  function stop() {
+  async function stop() {
     setIsConnected(false);
     setDcOpen(false);
     setSessionReady(false);
     setRemoteAudioStream(null);
     setSubtitle("");
+
+    // Stop recording and collect audio
+    let audioBlob: Blob | null = null;
+    if (recorderRef.current && recorderRef.current.state !== "inactive") {
+      recorderRef.current.stop();
+      // Wait a tiny bit for the final dataavailable event
+      await new Promise((r) => setTimeout(r, 200));
+      audioBlob = new Blob(chunksRef.current, { type: "audio/webm" });
+      log(`recording: stopped, size=${audioBlob.size}`);
+    }
 
     try {
       dcRef.current?.close();
@@ -485,23 +557,47 @@ export default function VoicePopup({
     if (sessionIdRef.current && startTimeRef.current) {
       const duration = Math.round((Date.now() - startTimeRef.current) / 1000);
       const sId = sessionIdRef.current;
+      const trans = transcriptRef.current;
 
-      // Fire and forget reporting
-      fetch("/api/usage/report", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          sessionId: sId,
-          duration,
-          inputTokens: totalInputTokensRef.current,
-          outputTokens: totalOutputTokensRef.current,
-        }),
-      }).catch((err) => console.error("Report error:", err));
+      // Wrap in async to handle upload
+      (async () => {
+        let audioUrl = null;
+        if (audioBlob && audioBlob.size > 500) {
+          try {
+            const formData = new FormData();
+            formData.append("file", audioBlob, "recording.webm");
+            const upRes = await fetch("/api/usage/upload", {
+              method: "POST",
+              body: formData,
+            });
+            const upData = await upRes.json();
+            audioUrl = upData.url;
+            log(`audio uploaded: ${audioUrl}`);
+          } catch (upErr) {
+            console.error("Audio upload failed:", upErr);
+          }
+        }
+
+        fetch("/api/usage/report", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sessionId: sId,
+            duration,
+            inputTokens: totalInputTokensRef.current,
+            outputTokens: totalOutputTokensRef.current,
+            transcript: trans,
+            audioUrl: audioUrl,
+          }),
+        }).catch((err) => console.error("Report error:", err));
+      })();
 
       sessionIdRef.current = null;
       startTimeRef.current = null;
+      setTranscript([]);
       totalInputTokensRef.current = 0;
       totalOutputTokensRef.current = 0;
+      transcriptRef.current = [];
     }
   }
 
