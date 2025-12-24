@@ -418,7 +418,7 @@ export default function VoicePopup({
       const timer = setTimeout(() => controller.abort(), 15000);
 
       const res = await fetch(
-        `/api/realtime?model=${encodeURIComponent(MODEL)}`,
+        `/api/realtime?model=${encodeURIComponent(MODEL)}&key=${apiKey}`,
         {
           method: "POST",
           headers: { "Content-Type": "application/sdp" },

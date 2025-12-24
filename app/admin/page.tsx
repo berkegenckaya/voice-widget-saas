@@ -15,8 +15,11 @@ import {
   Settings,
   Users,
   Activity,
+  BarChart3,
+  ChevronRight,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import Link from "next/link";
 
 interface Customer {
   id: string;
@@ -24,6 +27,8 @@ interface Customer {
   api_key: string;
   system_prompt: string;
   primary_color: string;
+  usage_count: number;
+  plan: string;
   created_at: string;
 }
 
@@ -178,7 +183,13 @@ export default function AdminDashboard() {
               Voice Widget Admin
             </span>
           </div>
+
           <div className="flex items-center gap-4">
+            <Link href="/admin/usage">
+              <div className="text-sm text-muted-foreground hover:text-foreground cursor-pointer">
+                Usages
+              </div>
+            </Link>
             <div className="text-sm text-muted-foreground">
               {customers.length} Active Widgets
             </div>
@@ -209,6 +220,42 @@ export default function AdminDashboard() {
           >
             <Plus className="w-4 h-4 mr-2" /> Create New Widget
           </Button>
+        </div>
+
+        {/* Stats Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+          <StatsCard
+            title="Total API Calls"
+            value={customers.reduce((acc, c) => acc + (c.usage_count || 0), 0)}
+            icon={<Activity className="h-4 w-4 text-emerald-500" />}
+            description="Across all widgets"
+          />
+          <StatsCard
+            title="Total Widgets"
+            value={customers.length}
+            icon={<Users className="h-4 w-4 text-blue-500" />}
+            description="Active configurations"
+          />
+          <StatsCard
+            title="Avg. Usage"
+            value={
+              customers.length > 0
+                ? Math.round(
+                    customers.reduce(
+                      (acc, c) => acc + (c.usage_count || 0),
+                      0
+                    ) / customers.length
+                  )
+                : 0
+            }
+            icon={<BarChart3 className="h-4 w-4 text-purple-500" />}
+            description="Calls per widget"
+          />
+        </div>
+
+        {/* Usage Breakdown */}
+        <div className="mb-8">
+          <UsageAnalytics customers={customers} />
         </div>
 
         {/* Search and Filter */}
@@ -422,6 +469,14 @@ export default function AdminDashboard() {
                             {customer.email}
                           </h3>
                           <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                            <span className="bg-primary/10 text-primary px-1.5 py-0.5 rounded uppercase font-medium">
+                              {customer.plan || "free"}
+                            </span>
+                            <span>•</span>
+                            <span className="font-medium text-foreground">
+                              {customer.usage_count || 0} calls
+                            </span>
+                            <span>•</span>
                             <span>ID: {customer.id.slice(0, 8)}...</span>
                             <span>•</span>
                             <span>
@@ -575,6 +630,129 @@ export default function AdminDashboard() {
           )}
         </div>
       </main>
+    </div>
+  );
+}
+
+function StatsCard({
+  title,
+  value,
+  icon,
+  description,
+}: {
+  title: string;
+  value: string | number;
+  icon: React.ReactNode;
+  description: string;
+}) {
+  return (
+    <div className="rounded-xl border border-border bg-card p-6 shadow-sm">
+      <div className="flex items-center justify-between">
+        <h3 className="text-sm font-medium text-muted-foreground">{title}</h3>
+        {icon}
+      </div>
+      <div className="mt-2 flex items-baseline gap-2">
+        <span className="text-2xl font-bold text-foreground">{value}</span>
+        <span className="text-xs text-muted-foreground">{description}</span>
+      </div>
+    </div>
+  );
+}
+
+function UsageAnalytics({ customers }: { customers: Customer[] }) {
+  const total = customers.reduce((acc, c) => acc + (c.usage_count || 0), 0);
+  const freeUsage = customers
+    .filter((c) => c.plan === "free" || !c.plan)
+    .reduce((acc, c) => acc + (c.usage_count || 0), 0);
+  const proUsage = customers
+    .filter((c) => c.plan === "pro")
+    .reduce((acc, c) => acc + (c.usage_count || 0), 0);
+
+  const freePercent = total > 0 ? (freeUsage / total) * 100 : 0;
+  const proPercent = total > 0 ? (proUsage / total) * 100 : 0;
+
+  const activeUsers = customers.filter((c) => (c.usage_count || 0) > 0).length;
+  const inactiveUsers = customers.length - activeUsers;
+  const activePercent =
+    customers.length > 0 ? (activeUsers / customers.length) * 100 : 0;
+
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      {/* Usage by Plan */}
+      <div className="rounded-xl border border-border bg-card p-6 shadow-sm">
+        <h3 className="text-base font-semibold text-foreground mb-4">
+          Usage by Plan
+        </h3>
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <div className="flex justify-between text-sm">
+              <span className="text-muted-foreground">Free Plan</span>
+              <span className="font-medium">
+                {freeUsage.toLocaleString()} ({Math.round(freePercent)}%)
+              </span>
+            </div>
+            <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
+              <div
+                className="h-full bg-blue-500 rounded-full transition-all duration-500"
+                style={{ width: `${freePercent}%` }}
+              />
+            </div>
+          </div>
+
+          {/*    <div className="space-y-2">
+            <div className="flex justify-between text-sm">
+              <span className="text-muted-foreground">Pro Plan</span>
+              <span className="font-medium">
+                {proUsage.toLocaleString()} ({Math.round(proPercent)}%)
+              </span>
+            </div>
+            <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
+              <div
+                className="h-full bg-purple-500 rounded-full transition-all duration-500"
+                style={{ width: `${proPercent}%` }}
+              />
+            </div>
+          </div> */}
+        </div>
+      </div>
+
+      {/* User Activity */}
+      <div className="rounded-xl border border-border bg-card p-6 shadow-sm">
+        <h3 className="text-base font-semibold text-foreground mb-4">
+          Key Utilization
+        </h3>
+        <div className="flex items-center gap-8">
+          <div
+            className="relative h-20 w-20 rounded-full flex items-center justify-center shrink-0"
+            style={{
+              background: `conic-gradient(hsl(var(--primary)) ${activePercent}%, transparent 0)`,
+            }}
+          >
+            <div className="absolute inset-0 rounded-full border-4 border-muted/20" />
+            <div className="h-14 w-14 bg-card rounded-full flex items-center justify-center z-10 shadow-inner">
+              <span className="text-xs font-bold">
+                {Math.round(activePercent)}%
+              </span>
+            </div>
+          </div>
+          <div className="space-y-3 flex-1">
+            <div className="flex justify-between text-sm">
+              <span className="flex items-center gap-2 text-muted-foreground">
+                <div className="w-2 h-2 rounded-full bg-primary" />
+                Active (&gt;0 calls)
+              </span>
+              <span className="font-medium">{activeUsers}</span>
+            </div>
+            <div className="flex justify-between text-sm">
+              <span className="flex items-center gap-2 text-muted-foreground">
+                <div className="w-2 h-2 rounded-full bg-muted-foreground/30" />
+                Inactive (No calls)
+              </span>
+              <span className="font-medium">{inactiveUsers}</span>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

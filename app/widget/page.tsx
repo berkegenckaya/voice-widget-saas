@@ -1,60 +1,53 @@
-'use client';
+"use client";
 
-import { useSearchParams } from 'next/navigation';
-import VoicePopup from '@/components/VoicePopup';
-import { Phone } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useSearchParams } from "next/navigation";
+import VoicePopup from "@/components/VoicePopup";
+import { Phone } from "lucide-react";
+import { useState, useEffect } from "react";
 
-import { Suspense } from 'react';
+import { Suspense } from "react";
 
 function WidgetContent() {
   const params = useSearchParams();
-  const apiKey = params.get('key');
+  const apiKey = params.get("key");
   const [isOpen, setIsOpen] = useState(false);
-  const [primaryColor, setPrimaryColor] = useState('#000000');
+  const [primaryColor, setPrimaryColor] = useState("#000000");
 
   // Fetch config on mount
   useEffect(() => {
     if (!apiKey) return;
-    
+
     fetch(`/api/validate?key=${apiKey}`)
-      .then(res => res.json())
-      .then(data => {
+      .then((res) => res.json())
+      .then((data) => {
         if (data.valid && data.primaryColor) {
           setPrimaryColor(data.primaryColor);
         }
       })
-      .catch(err => console.error('Config fetch error:', err));
+      .catch((err) => console.error("Config fetch error:", err));
   }, [apiKey]);
 
   // Parent window'a boyut bilgisini gönder
   useEffect(() => {
-    window.parent.postMessage(
-      { type: 'widget-resize', isOpen },
-      '*'
-    );
+    window.parent.postMessage({ type: "widget-resize", isOpen }, "*");
   }, [isOpen]);
 
   // iframe içindeki html/body arka planını transparan yap
   useEffect(() => {
     document.documentElement.style.setProperty(
-      'background',
-      'transparent',
-      'important'
+      "background",
+      "transparent",
+      "important"
     );
-    document.body.style.setProperty(
-      'background',
-      'transparent',
-      'important'
-    );
-    document.body.style.margin = '0';
-    document.body.classList.remove('bg-background');
+    document.body.style.setProperty("background", "transparent", "important");
+    document.body.style.margin = "0";
+    document.body.classList.remove("bg-background");
 
     return () => {
-      document.documentElement.style.removeProperty('background');
-      document.body.style.removeProperty('background');
-      document.body.style.margin = '';
-      document.body.classList.add('bg-background');
+      document.documentElement.style.removeProperty("background");
+      document.body.style.removeProperty("background");
+      document.body.style.margin = "";
+      document.body.classList.add("bg-background");
     };
   }, []);
 
@@ -71,19 +64,19 @@ function WidgetContent() {
       {/* Container covering the iframe area */}
       <div
         style={{
-          width: '100vw',
-          height: '100vh',
-          background: 'transparent',
-          pointerEvents: 'none',
-          position: 'relative',
+          width: "100vw",
+          height: "100vh",
+          background: "transparent",
+          pointerEvents: "none",
+          position: "relative",
         }}
       >
         {/* Interactive area */}
-        <div style={{ pointerEvents: 'auto' }}>
+        <div style={{ pointerEvents: "auto" }}>
           <VoicePopup
             isOpen={isOpen}
             onClose={() => setIsOpen(false)}
-            apiKey={apiKey}
+            apiKey="pk_live_27506cea67d8496681dc9cd5de262264"
           />
 
           {!isOpen && (
