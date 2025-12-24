@@ -129,7 +129,7 @@ export default function CustomerDashboard() {
             <div className="hidden md:block text-right">
               <p className="text-sm font-medium text-white">{customer.email}</p>
               <p className="text-[10px] text-muted-foreground uppercase tracking-widest">
-                {customer.plan} Plan
+                Premium Plan
               </p>
             </div>
             <Button
