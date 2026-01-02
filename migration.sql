@@ -25,3 +25,6 @@ USING (bucket_id = 'conversations');
 -- Add openai_api_key column to customers table
 ALTER TABLE customers ADD COLUMN IF NOT EXISTS openai_api_key TEXT;
 COMMENT ON COLUMN customers.openai_api_key IS 'Optional custom OpenAI API key provided by the customer';
+-- Add greeting_prompt column to customers table
+ALTER TABLE customers ADD COLUMN IF NOT EXISTS greeting_prompt TEXT;
+COMMENT ON COLUMN customers.greeting_prompt IS 'Optional custom greeting prompt or instructions for the AI assistant';

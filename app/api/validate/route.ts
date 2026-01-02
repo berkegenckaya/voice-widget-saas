@@ -12,7 +12,7 @@ export async function GET(req: Request) {
   try {
     const { data, error } = await supabase
       .from('customers')
-      .select('id, plan, usage_count, system_prompt, primary_color')
+      .select('id, plan, usage_count, system_prompt, primary_color, greeting_prompt')
       .eq('api_key', apiKey)
       .single();
 
@@ -23,11 +23,12 @@ export async function GET(req: Request) {
     // Optional: Check usage limits here
     // if (data.plan === 'free' && data.usage_count >= 100) { ... }
 
-    return NextResponse.json({ 
-      valid: true, 
+    return NextResponse.json({
+      valid: true,
       plan: data.plan,
       systemPrompt: data.system_prompt,
-      primaryColor: data.primary_color
+      primaryColor: data.primary_color,
+      greetingPrompt: data.greeting_prompt
     });
 
   } catch (error) {

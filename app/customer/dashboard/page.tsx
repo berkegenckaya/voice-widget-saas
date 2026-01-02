@@ -41,6 +41,7 @@ interface Customer {
   api_key: string;
   system_prompt: string;
   primary_color: string;
+  greeting_prompt: string;
   plan: string;
 }
 
@@ -63,6 +64,7 @@ export default function CustomerDashboard() {
   >("idle");
   const [settings, setSettings] = useState({
     system_prompt: "",
+    greeting_prompt: "",
     primary_color: "",
     openai_api_key: "",
   });
@@ -88,6 +90,7 @@ export default function CustomerDashboard() {
       if (settingsData.success) {
         setSettings({
           system_prompt: settingsData.settings.system_prompt || "",
+          greeting_prompt: settingsData.settings.greeting_prompt || "",
           primary_color: settingsData.settings.primary_color || "",
           openai_api_key: settingsData.settings.openai_api_key || "",
         });
@@ -488,6 +491,27 @@ export default function CustomerDashboard() {
                     }
                     className="w-full bg-black/30 rounded-xl p-4 border border-white/5 text-sm text-gray-400 leading-relaxed italic h-32 outline-none focus:border-primary/30 transition-colors"
                   />
+                </div>
+
+                <div>
+                  <label className="text-[10px] uppercase tracking-widest text-gray-500 font-bold mb-2 block">
+                    Greeting Example
+                  </label>
+                  <textarea
+                    placeholder="e.g. 'Hello! How can I help?' (Leave blank for default)"
+                    value={settings.greeting_prompt}
+                    onChange={(e) =>
+                      setSettings({
+                        ...settings,
+                        greeting_prompt: e.target.value,
+                      })
+                    }
+                    className="w-full bg-black/30 rounded-xl p-4 border border-white/5 text-sm text-gray-400 leading-relaxed italic h-24 outline-none focus:border-primary/30 transition-colors"
+                  />
+                  <p className="text-[9px] text-gray-600 mt-2">
+                    This example will be used to guide the AI&apos;s initial
+                    greeting.
+                  </p>
                 </div>
 
                 <div>

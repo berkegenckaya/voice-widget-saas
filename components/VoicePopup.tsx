@@ -155,6 +155,7 @@ interface VoicePopupProps {
   apiKey?: string | null;
   primaryColor?: string;
   systemPrompt?: string;
+  greetingPrompt?: string;
 }
 
 export default function VoicePopup({
@@ -163,6 +164,7 @@ export default function VoicePopup({
   apiKey,
   primaryColor: initialColor,
   systemPrompt: initialPrompt,
+  greetingPrompt: initialGreeting,
 }: VoicePopupProps) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const pcRef = useRef<RTCPeerConnection | null>(null);
@@ -208,6 +210,7 @@ export default function VoicePopup({
     systemPrompt:
       initialPrompt ||
       "You are a helpful AI assistant. Keep your responses concise.",
+    greetingPrompt: initialGreeting || "",
   });
 
   // Validate API Key on mount and get config
@@ -228,6 +231,7 @@ export default function VoicePopup({
             primaryColor: data.primaryColor || "#000000",
             systemPrompt:
               data.systemPrompt || "You are a helpful AI assistant.",
+            greetingPrompt: data.greetingPrompt || "",
           });
         }
       } catch (e) {
@@ -402,8 +406,11 @@ export default function VoicePopup({
             type: "response.create",
             response: {
               modalities: ["audio", "text"],
-              instructions:
-                "Say a very short, polite greeting in the language most likely to be used by visitors of this site, or keep it short enough to be understood internationally. For example: 'Hello! How can I help you today?' or 'Merhaba! Size nasıl yardımcı olabilirim?'",
+              instructions: `Say a very short, polite greeting in the language most likely to be used by visitors of this site, or keep it short enough to be understood internationally. ${
+                config.greetingPrompt
+                  ? `For example: "${config.greetingPrompt}"`
+                  : "For example: 'Hello! How can I help you today?' or 'Merhaba! Size nasıl yardımcı olabilirim?'"
+              }`,
             },
           });
         }, 500);
