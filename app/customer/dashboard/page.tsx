@@ -58,6 +58,15 @@ export default function CustomerDashboard() {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const router = useRouter();
 
+  const [saveStatus, setSaveStatus] = useState<
+    "idle" | "saving" | "saved" | "error"
+  >("idle");
+  const [settings, setSettings] = useState({
+    system_prompt: "",
+    primary_color: "",
+    openai_api_key: "",
+  });
+
   const fetchData = useCallback(async () => {
     try {
       const res = await fetch("/api/customer/stats");
@@ -69,6 +78,20 @@ export default function CustomerDashboard() {
       setCustomer(data.customer);
       setStats(data.stats);
       setDailyData(data.dailyUsage || []);
+
+      // Fetch settings separately or use data.customer if available
+      // Adding it here for consistency with the settings API
+      const settingsRes = await fetch(
+        `/api/customers/settings?key=${data.customer.api_key}`
+      );
+      const settingsData = await settingsRes.json();
+      if (settingsData.success) {
+        setSettings({
+          system_prompt: settingsData.settings.system_prompt || "",
+          primary_color: settingsData.settings.primary_color || "",
+          openai_api_key: settingsData.settings.openai_api_key || "",
+        });
+      }
     } catch (err) {
       console.error("Failed to fetch dashboard data", err);
     } finally {
@@ -79,6 +102,34 @@ export default function CustomerDashboard() {
   useEffect(() => {
     fetchData();
   }, [fetchData]);
+
+  const handleSaveSettings = async () => {
+    if (!customer) return;
+    setSaveStatus("saving");
+    try {
+      const res = await fetch(
+        `/api/customers/settings?key=${customer.api_key}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(settings),
+        }
+      );
+      const data = await res.json();
+      if (data.success) {
+        setSaveStatus("saved");
+        setSettings((prev) => ({
+          ...prev,
+          openai_api_key: data.settings.openai_api_key,
+        }));
+        setTimeout(() => setSaveStatus("idle"), 3000);
+      } else {
+        setSaveStatus("error");
+      }
+    } catch (e) {
+      setSaveStatus("error");
+    }
+  };
 
   const handleLogout = async () => {
     await fetch("/api/auth/customer/logout", { method: "POST" });
@@ -289,9 +340,9 @@ export default function CustomerDashboard() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {/* Integration Section */}
-          <div className="lg:col-span-2 space-y-8">
+          <div className="space-y-8">
             <div className="bg-[#121214] border border-white/5 rounded-3xl p-8 shadow-xl">
               <div className="flex items-center gap-3 mb-6">
                 <Code className="w-5 h-5 text-primary" />
@@ -398,13 +449,28 @@ export default function CustomerDashboard() {
                     Brand Color
                   </label>
                   <div className="flex items-center gap-3">
-                    <div
-                      className="w-10 h-10 rounded-xl shadow-inner border border-white/10"
-                      style={{ backgroundColor: customer.primary_color }}
+                    <input
+                      type="color"
+                      value={settings.primary_color}
+                      onChange={(e) =>
+                        setSettings({
+                          ...settings,
+                          primary_color: e.target.value,
+                        })
+                      }
+                      className="w-10 h-10 rounded-xl bg-transparent border border-white/10 cursor-pointer overflow-hidden"
                     />
-                    <span className="font-mono text-sm text-gray-300">
-                      {customer.primary_color}
-                    </span>
+                    <input
+                      type="text"
+                      value={settings.primary_color}
+                      onChange={(e) =>
+                        setSettings({
+                          ...settings,
+                          primary_color: e.target.value,
+                        })
+                      }
+                      className="font-mono text-sm text-gray-300 bg-transparent border-none focus:ring-0 w-24"
+                    />
                   </div>
                 </div>
 
@@ -412,17 +478,57 @@ export default function CustomerDashboard() {
                   <label className="text-[10px] uppercase tracking-widest text-gray-500 font-bold mb-2 block">
                     System persona
                   </label>
-                  <div className="bg-black/30 rounded-xl p-4 border border-white/5">
-                    <p className="text-sm text-gray-400 leading-relaxed italic line-clamp-4">
-                      &quot;{customer.system_prompt}&quot;
-                    </p>
-                  </div>
+                  <textarea
+                    value={settings.system_prompt}
+                    onChange={(e) =>
+                      setSettings({
+                        ...settings,
+                        system_prompt: e.target.value,
+                      })
+                    }
+                    className="w-full bg-black/30 rounded-xl p-4 border border-white/5 text-sm text-gray-400 leading-relaxed italic h-32 outline-none focus:border-primary/30 transition-colors"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[10px] uppercase tracking-widest text-gray-500 font-bold mb-2 block">
+                    OpenAI API Key (Optional)
+                  </label>
+                  <input
+                    type="password"
+                    value={settings.openai_api_key}
+                    onChange={(e) =>
+                      setSettings({
+                        ...settings,
+                        openai_api_key: e.target.value,
+                      })
+                    }
+                    placeholder="sk-..."
+                    className="w-full bg-black/30 rounded-xl p-4 border border-white/5 text-sm text-gray-400 font-mono outline-none focus:border-primary/30 transition-colors"
+                  />
+                  <p className="text-[9px] text-gray-600 mt-2">
+                    Leave blank to use system API key.
+                  </p>
                 </div>
 
                 <div className="pt-4 border-t border-white/5">
-                  <p className="text-[10px] text-center text-gray-500">
-                    To change these settings, please contact support.
-                  </p>
+                  <Button
+                    className="w-full h-10 rounded-xl bg-primary hover:bg-primary/90 text-sm font-bold disabled:opacity-50"
+                    onClick={handleSaveSettings}
+                    disabled={saveStatus === "saving"}
+                  >
+                    {saveStatus === "saving" ? "Saving..." : "Save Changes"}
+                  </Button>
+                  {saveStatus === "saved" && (
+                    <p className="text-[10px] text-green-500 text-center mt-2 flex items-center justify-center gap-1">
+                      <Check className="w-3 h-3" /> Saved!
+                    </p>
+                  )}
+                  {saveStatus === "error" && (
+                    <p className="text-[10px] text-red-500 text-center mt-2">
+                      Failed to save.
+                    </p>
+                  )}
                 </div>
               </div>
             </div>

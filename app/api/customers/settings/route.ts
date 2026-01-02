@@ -1,0 +1,77 @@
+import { supabase } from '@/lib/supabase';
+import { NextResponse } from 'next/server';
+
+export async function GET(req: Request) {
+    const { searchParams } = new URL(req.url);
+    const apiKey = searchParams.get('key');
+
+    if (!apiKey) {
+        return NextResponse.json({ error: 'Missing API Key' }, { status: 401 });
+    }
+
+    const { data: customer, error } = await supabase
+        .from('customers')
+        .select('system_prompt, primary_color, openai_api_key')
+        .eq('api_key', apiKey)
+        .single();
+
+    if (error || !customer) {
+        return NextResponse.json({ error: 'Invalid API Key' }, { status: 401 });
+    }
+
+    // Mask OpenAI API Key
+    const maskedKey = customer.openai_api_key
+        ? `sk-...${customer.openai_api_key.slice(-4)}`
+        : '';
+
+    return NextResponse.json({
+        success: true,
+        settings: {
+            system_prompt: customer.system_prompt,
+            primary_color: customer.primary_color,
+            openai_api_key: maskedKey,
+            has_custom_key: !!customer.openai_api_key
+        }
+    });
+}
+
+export async function PATCH(req: Request) {
+    const { searchParams } = new URL(req.url);
+    const apiKey = searchParams.get('key');
+    const { system_prompt, primary_color, openai_api_key } = await req.json();
+
+    if (!apiKey) {
+        return NextResponse.json({ error: 'Missing API Key' }, { status: 401 });
+    }
+
+    const updateData: any = {};
+    if (system_prompt !== undefined) updateData.system_prompt = system_prompt;
+    if (primary_color !== undefined) updateData.primary_color = primary_color;
+    // Only update if it's NOT the masked value and not empty
+    if (openai_api_key !== undefined && !openai_api_key.startsWith('sk-...')) {
+        updateData.openai_api_key = openai_api_key || null;
+    } else if (openai_api_key === '') {
+        updateData.openai_api_key = null;
+    }
+
+    const { data, error } = await supabase
+        .from('customers')
+        .update(updateData)
+        .eq('api_key', apiKey)
+        .select()
+        .single();
+
+    if (error) {
+        return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+
+    return NextResponse.json({
+        success: true,
+        settings: {
+            system_prompt: data.system_prompt,
+            primary_color: data.primary_color,
+            openai_api_key: data.openai_api_key ? `sk-...${data.openai_api_key.slice(-4)}` : '',
+            has_custom_key: !!data.openai_api_key
+        }
+    });
+}

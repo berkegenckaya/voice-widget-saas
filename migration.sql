@@ -21,3 +21,7 @@ WITH CHECK (bucket_id = 'conversations');
 CREATE POLICY "Allow public read" ON storage.objects
 FOR SELECT TO public
 USING (bucket_id = 'conversations');
+
+-- Add openai_api_key column to customers table
+ALTER TABLE customers ADD COLUMN IF NOT EXISTS openai_api_key TEXT;
+COMMENT ON COLUMN customers.openai_api_key IS 'Optional custom OpenAI API key provided by the customer';
