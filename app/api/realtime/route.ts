@@ -26,12 +26,19 @@ export async function POST(req: NextRequest) {
   // Ideally use RPC for atomic increment, but read-update is fine for low volume.
   const { data: customer, error: authError } = await supabase
     .from("customers")
-    .select("id, usage_count, plan")
+    .select("id, usage_count, plan, openai_api_key")
     .eq("api_key", apiKey)
     .single();
 
   if (authError || !customer) {
     return new Response("Invalid API Key", { status: 401 });
+  }
+
+  // Determine which OpenAI API key to use
+  const openaiKey = customer.openai_api_key || process.env.OPENAI_API_KEY;
+
+  if (!openaiKey) {
+    return new Response("OpenAI API Key not configured", { status: 500 });
   }
 
   // Increment usage
@@ -58,7 +65,7 @@ export async function POST(req: NextRequest) {
     {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
+        Authorization: `Bearer ${openaiKey}`,
         "OpenAI-Beta": "realtime=v1",
         "Content-Type": "application/sdp",
         Accept: "application/sdp",
