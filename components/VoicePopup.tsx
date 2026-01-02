@@ -406,10 +406,10 @@ export default function VoicePopup({
             type: "response.create",
             response: {
               modalities: ["audio", "text"],
-              instructions: `Say a very short, polite greeting in the language most likely to be used by visitors of this site, or keep it short enough to be understood internationally. ${
+              instructions: `Greet the user in English. You MUST use the following examples as your exact greeting or follow their style very closely. ${
                 config.greetingPrompt
-                  ? `For example: "${config.greetingPrompt}"`
-                  : "For example: 'Hello! How can I help you today?' or 'Merhaba! Size nasıl yardımcı olabilirim?'"
+                  ? `Example: "${config.greetingPrompt}"`
+                  : "Examples: 'Hello! How can I help you today?'"
               }`,
             },
           });
