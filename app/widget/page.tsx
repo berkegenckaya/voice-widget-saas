@@ -76,7 +76,7 @@ function WidgetContent() {
           <VoicePopup
             isOpen={isOpen}
             onClose={() => setIsOpen(false)}
-            apiKey="pk_live_7e31fbc327334e45911c13e9421d26e9"
+            apiKey={apiKey}
           />
 
           {!isOpen && (
