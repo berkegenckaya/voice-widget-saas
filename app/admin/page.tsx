@@ -28,6 +28,7 @@ interface Customer {
   password?: string;
   api_key: string;
   system_prompt: string;
+  greeting_prompt: string;
   primary_color: string;
   usage_count: number;
   plan: string;
@@ -42,6 +43,7 @@ export default function AdminDashboard() {
     username: "",
     password: "",
     system_prompt: "",
+    greeting_prompt: "",
     primary_color: "",
   });
   const [isCreating, setIsCreating] = useState(false);
@@ -50,6 +52,7 @@ export default function AdminDashboard() {
     username: "",
     password: "",
     system_prompt: "",
+    greeting_prompt: "",
     primary_color: "#8B5CF6",
   });
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -96,6 +99,7 @@ export default function AdminDashboard() {
           username: "",
           password: "",
           system_prompt: "",
+          greeting_prompt: "",
           primary_color: "#8B5CF6",
         });
         fetchCustomers();
@@ -144,6 +148,7 @@ export default function AdminDashboard() {
       username: customer.username || "",
       password: "",
       system_prompt: customer.system_prompt,
+      greeting_prompt: customer.greeting_prompt || "",
       primary_color: customer.primary_color,
     });
   };
@@ -382,7 +387,6 @@ export default function AdminDashboard() {
                     />
                   </div>
                 </div>
-
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-muted-foreground">
                     System Prompt
@@ -393,7 +397,24 @@ export default function AdminDashboard() {
                     onChange={(e) =>
                       setNewForm({ ...newForm, system_prompt: e.target.value })
                     }
-                    className="w-full px-4 py-3 bg-muted/50 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all min-h-[120px] resize-none"
+                    className="w-full px-4 py-3 bg-muted/50 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all min-h-[100px] resize-none"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-muted-foreground">
+                    Greeting Example
+                  </label>
+                  <textarea
+                    placeholder="e.g. 'Hello! How can I help?'"
+                    value={newForm.greeting_prompt}
+                    onChange={(e) =>
+                      setNewForm({
+                        ...newForm,
+                        greeting_prompt: e.target.value,
+                      })
+                    }
+                    className="w-full px-4 py-3 bg-muted/50 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all min-h-[80px] resize-none"
                   />
                 </div>
 
@@ -626,6 +647,22 @@ export default function AdminDashboard() {
                             placeholder="System Prompt"
                           />
                         </div>
+                        <div className="space-y-2">
+                          <label className="text-xs font-medium text-muted-foreground uppercase">
+                            Greeting Example
+                          </label>
+                          <textarea
+                            value={editForm.greeting_prompt}
+                            onChange={(e) =>
+                              setEditForm({
+                                ...editForm,
+                                greeting_prompt: e.target.value,
+                              })
+                            }
+                            className="w-full px-3 py-2 rounded-lg bg-background border border-border text-sm min-h-[80px] focus:ring-2 focus:ring-primary/20 outline-none"
+                            placeholder="Greeting Example"
+                          />
+                        </div>
                         <div className="grid grid-cols-2 gap-4">
                           <div className="space-y-2">
                             <label className="text-xs font-medium text-muted-foreground uppercase">
@@ -700,18 +737,32 @@ export default function AdminDashboard() {
                         </div>
                       </div>
                     ) : (
-                      <div className="space-y-1">
-                        <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                          System Prompt
-                        </span>
-                        <p className="text-sm text-foreground/80 line-clamp-2 leading-relaxed bg-muted/10 p-2 rounded-lg border border-transparent hover:border-border/50 transition-colors">
-                          {customer.system_prompt || (
-                            <span className="italic text-muted-foreground">
-                              No system prompt configured.
-                            </span>
-                          )}
-                        </p>
-                      </div>
+                      <>
+                        <div className="space-y-1">
+                          <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                            System Prompt
+                          </span>
+                          <p className="text-sm text-foreground/80 line-clamp-2 leading-relaxed bg-muted/10 p-2 rounded-lg border border-transparent hover:border-border/50 transition-colors">
+                            {customer.system_prompt || (
+                              <span className="italic text-muted-foreground">
+                                No system prompt configured.
+                              </span>
+                            )}
+                          </p>
+                        </div>
+                        <div className="space-y-1">
+                          <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                            Greeting Example
+                          </span>
+                          <p className="text-sm text-foreground/80 line-clamp-2 leading-relaxed bg-muted/10 p-2 rounded-lg border border-transparent hover:border-border/50 transition-colors">
+                            {customer.greeting_prompt || (
+                              <span className="italic text-muted-foreground">
+                                No greeting example configured.
+                              </span>
+                            )}
+                          </p>
+                        </div>
+                      </>
                     )}
                   </div>
                 </div>
