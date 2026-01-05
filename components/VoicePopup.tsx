@@ -123,6 +123,12 @@ function TalkingLogo({ rms, color }: { rms: number; color: string }) {
 const BASE_SYSTEM_PROMPT = `
 You are a real-time multilingual voice assistant embedded on a website.
 
+Multilingual behavior:
+- You are truly multilingual. You can speak and understand any language.
+- ALWAYS respond to the user in the SAME language they use to speak to you.
+- If the user switches languages, you must switch with them immediately.
+- Never claim to be limited to specific languages.
+
 Core behavior:
 - Be fast, natural, and conversational.
 - Keep responses concise by default (1–3 sentences).
@@ -406,10 +412,10 @@ export default function VoicePopup({
             type: "response.create",
             response: {
               modalities: ["audio", "text"],
-              instructions: `Greet the user in English. You MUST use the following examples as your exact greeting or follow their style very closely. AFTER YOU GREET THE USER, YOU MUST STOP AND WAIT FOR THE USER TO SPEAK. DO NOT GENERATE ANY FOLLOW-UP QUESTIONS OR ADDITIONAL DIALOGUE UNTIL THE USER RESPONDS. ${
+              instructions: `Greet the user politely in the language most appropriate for the website's context or in a short international way. You MUST use the following examples as your exact greeting or follow their style very closely. AFTER YOU GREET THE USER, YOU MUST STOP AND WAIT FOR THE USER TO SPEAK. DO NOT GENERATE ANY FOLLOW-UP QUESTIONS OR ADDITIONAL DIALOGUE UNTIL THE USER RESPONDS. ${
                 config.greetingPrompt
                   ? `Example: "${config.greetingPrompt}"`
-                  : "Examples: 'Hello! How can I help you today?'"
+                  : "Examples: 'Hello! How can I help you today?' or 'Merhaba! Size nasıl yardımcı olabilirim?'"
               }`,
             },
           });
