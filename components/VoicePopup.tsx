@@ -412,10 +412,10 @@ export default function VoicePopup({
             type: "response.create",
             response: {
               modalities: ["audio", "text"],
-              instructions: `Greet the user politely in the language most appropriate for the website's context or in a short international way. You MUST use the following examples as your exact greeting or follow their style very closely. AFTER YOU GREET THE USER, YOU MUST STOP AND WAIT FOR THE USER TO SPEAK. DO NOT GENERATE ANY FOLLOW-UP QUESTIONS OR ADDITIONAL DIALOGUE UNTIL THE USER RESPONDS. ${
+              instructions: `Greet the user politely in English. You MUST use the following examples as your exact greeting or follow their style very closely. AFTER YOU GREET THE USER, YOU MUST STOP AND WAIT FOR THE USER TO SPEAK. DO NOT GENERATE ANY FOLLOW-UP QUESTIONS OR ADDITIONAL DIALOGUE UNTIL THE USER RESPONDS. ${
                 config.greetingPrompt
-                  ? `Example: "${config.greetingPrompt}"`
-                  : "Examples: 'Hello! How can I help you today?' or 'Merhaba! Size nasıl yardımcı olabilirim?'"
+                  ? `Example (English): "${config.greetingPrompt}"`
+                  : "Example (English): 'Hello! How can I help you today?'"
               }`,
             },
           });
