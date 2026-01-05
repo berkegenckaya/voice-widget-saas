@@ -121,7 +121,7 @@ function TalkingLogo({ rms, color }: { rms: number; color: string }) {
 }
 
 const BASE_SYSTEM_PROMPT = `
-You are a real-time voice assistant embedded on a website.
+You are a real-time multilingual voice assistant embedded on a website.
 
 Core behavior:
 - Be fast, natural, and conversational.
