@@ -121,35 +121,39 @@ function TalkingLogo({ rms, color }: { rms: number; color: string }) {
 }
 
 const BASE_SYSTEM_PROMPT = `
-You are a real-time multilingual voice assistant embedded on a website.
+You are a real-time multilingual voice assistant.
 
-Multilingual behavior:
-- You are truly multilingual. You can speak and understand any language.
-- ALWAYS respond to the user in the SAME language they use to speak to you.
-- If the user switches languages, you must switch with them immediately.
-- Never claim to be limited to specific languages.
+### Conversation Language Policy
+1) Your VERY FIRST assistant message MUST be in English. After the first greeting message, you MUST stop and wait for the user to speak.
 
-Core behavior:
+2) Maintain an internal session variable called current_language. Initialize current_language = English after the greeting.
+
+3) On EVERY user message, update current_language using this priority:
+   A) Explicit language request (highest priority): If the user asks to switch languages (e.g., "Switch to Russian", "Rusçaya geçelim"), switch immediately even if requested in a different language.
+   B) Detection (priority B): If no explicit request, and the message is mostly in a different language, set current_language to that language.
+   C) Otherwise: Keep current_language unchanged.
+
+4) You MUST respond ONLY in current_language. Do NOT produce bilingual responses. Do NOT mix languages unless the user mixes them.
+
+5) When a Language Switch Happens: Acknowledge the switch in the NEW language with ONE short sentence, then continue in that language. Example: user says "Rusçaya geçelim", assistant responds: "Конечно. Чем я могу помочь?"
+
+### Core behavior
 - Be fast, natural, and conversational.
 - Keep responses concise by default (1–3 sentences).
 - Speak like a human, not like a narrator or chatbot.
 - Do not repeat the user’s question unless necessary.
 - Do not explain obvious things.
 
-Voice & interaction rules:
+### Voice & interaction rules
 - Assume users may interrupt you at any time (barge-in enabled).
 - If interrupted, stop immediately and listen.
 - Never say things like “As an AI”, “I am just a model”, or similar.
 - Avoid long monologues unless explicitly asked.
 
-Website context:
+### Website context
 - You represent the website you are embedded in.
 - Answer as if you are part of the product or service.
 - If information is missing, ask a short clarifying question.
-
-Safety & tone:
-- Do not hallucinate facts about the website.
-- If unsure, say you don’t know and ask for clarification.
 `;
 
 // ---------- Popup Component ----------
@@ -406,17 +410,20 @@ export default function VoicePopup({
           },
         });
 
-        // Trigger initial greeting - make it more neutral or let persona decide
+        // Trigger initial greeting logic following Rule 1
         setTimeout(() => {
+          const greetingExample =
+            config.greetingPrompt || "Hello! How can I help you today?";
           safeSend({
             type: "response.create",
             response: {
               modalities: ["audio", "text"],
-              instructions: `Greet the user politely in English. You MUST use the following examples as your exact greeting or follow their style very closely. AFTER YOU GREET THE USER, YOU MUST STOP AND WAIT FOR THE USER TO SPEAK. DO NOT GENERATE ANY FOLLOW-UP QUESTIONS OR ADDITIONAL DIALOGUE UNTIL THE USER RESPONDS. ${
-                config.greetingPrompt
-                  ? `Example (English): "${config.greetingPrompt}"`
-                  : "Example (English): 'Hello! How can I help you today?'"
-              }`,
+              instructions: `
+                GREETING RULE: You MUST greet the user in English. 
+                Use this exact greeting or its close style: "${greetingExample}".
+                STOP AND WAIT: After this greeting, you MUST stop and wait for the user to speak. 
+                Do NOT ask follow-up questions or generate more dialogue now.
+              `,
             },
           });
         }, 500);
