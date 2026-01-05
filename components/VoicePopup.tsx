@@ -406,7 +406,7 @@ export default function VoicePopup({
             type: "response.create",
             response: {
               modalities: ["audio", "text"],
-              instructions: `Greet the user in English. You MUST use the following examples as your exact greeting or follow their style very closely. ${
+              instructions: `Greet the user in English. You MUST use the following examples as your exact greeting or follow their style very closely. AFTER YOU GREET THE USER, YOU MUST STOP AND WAIT FOR THE USER TO SPEAK. DO NOT GENERATE ANY FOLLOW-UP QUESTIONS OR ADDITIONAL DIALOGUE UNTIL THE USER RESPONDS. ${
                 config.greetingPrompt
                   ? `Example: "${config.greetingPrompt}"`
                   : "Examples: 'Hello! How can I help you today?'"
