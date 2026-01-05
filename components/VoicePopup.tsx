@@ -418,12 +418,11 @@ export default function VoicePopup({
             type: "response.create",
             response: {
               modalities: ["audio", "text"],
-              instructions: `
-                GREETING RULE: You MUST greet the user in English. 
-                Use this exact greeting or its close style: "${greetingExample}".
-                STOP AND WAIT: After this greeting, you MUST stop and wait for the user to speak. 
-                Do NOT ask follow-up questions or generate more dialogue now.
-              `,
+              instructions: `Greet the user politely in English. You MUST use the following examples as your exact greeting or follow their style very closely. AFTER YOU GREET THE USER, YOU MUST STOP AND WAIT FOR THE USER TO SPEAK. DO NOT GENERATE ANY FOLLOW-UP QUESTIONS OR ADDITIONAL DIALOGUE UNTIL THE USER RESPONDS. ${
+                config.greetingPrompt
+                  ? `Example (English): "${config.greetingPrompt}"`
+                  : "Example (English): 'Hello! How can I help you today?'"
+              }`,
             },
           });
         }, 500);
