@@ -12,7 +12,7 @@ export async function GET(req: Request) {
   try {
     const { data, error } = await supabase
       .from('customers')
-      .select('id, plan, usage_count, system_prompt, primary_color, greeting_prompt')
+      .select('id, plan, usage_count, system_prompt, primary_color, greeting_prompt, voice')
       .eq('api_key', apiKey)
       .single();
 
@@ -28,7 +28,8 @@ export async function GET(req: Request) {
       plan: data.plan,
       systemPrompt: data.system_prompt,
       primaryColor: data.primary_color,
-      greetingPrompt: data.greeting_prompt
+      greetingPrompt: data.greeting_prompt,
+      voice: data.voice
     });
 
   } catch (error) {

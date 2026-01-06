@@ -28,3 +28,7 @@ COMMENT ON COLUMN customers.openai_api_key IS 'Optional custom OpenAI API key pr
 -- Add greeting_prompt column to customers table
 ALTER TABLE customers ADD COLUMN IF NOT EXISTS greeting_prompt TEXT;
 COMMENT ON COLUMN customers.greeting_prompt IS 'Optional custom greeting prompt or instructions for the AI assistant';
+
+-- Add voice column to customers table
+ALTER TABLE customers ADD COLUMN IF NOT EXISTS voice TEXT DEFAULT 'coral';
+COMMENT ON COLUMN customers.voice IS 'Optional custom voice for the AI assistant (alloy, echo, shimmer, ash, ballad, coral, sage, verse)';

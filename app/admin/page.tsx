@@ -33,6 +33,7 @@ interface Customer {
   usage_count: number;
   plan: string;
   created_at: string;
+  voice: string;
 }
 
 export default function AdminDashboard() {
@@ -45,6 +46,7 @@ export default function AdminDashboard() {
     system_prompt: "",
     greeting_prompt: "",
     primary_color: "",
+    voice: "coral",
   });
   const [isCreating, setIsCreating] = useState(false);
   const [newForm, setNewForm] = useState({
@@ -54,6 +56,7 @@ export default function AdminDashboard() {
     system_prompt: "",
     greeting_prompt: "",
     primary_color: "#8B5CF6",
+    voice: "coral",
   });
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -101,6 +104,7 @@ export default function AdminDashboard() {
           system_prompt: "",
           greeting_prompt: "",
           primary_color: "#8B5CF6",
+          voice: "coral",
         });
         fetchCustomers();
       }
@@ -150,6 +154,7 @@ export default function AdminDashboard() {
       system_prompt: customer.system_prompt,
       greeting_prompt: customer.greeting_prompt || "",
       primary_color: customer.primary_color,
+      voice: customer.voice || "coral",
     });
   };
 
@@ -358,35 +363,59 @@ export default function AdminDashboard() {
                   </div>
                 </div>
 
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-muted-foreground">
-                    Brand Color
-                  </label>
-                  <div className="flex gap-3">
-                    <input
-                      type="color"
-                      value={newForm.primary_color}
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-muted-foreground">
+                      Brand Color
+                    </label>
+                    <div className="flex gap-3">
+                      <input
+                        type="color"
+                        value={newForm.primary_color}
+                        onChange={(e) =>
+                          setNewForm({
+                            ...newForm,
+                            primary_color: e.target.value,
+                          })
+                        }
+                        className="h-11 w-20 rounded-lg cursor-pointer border border-border p-1 bg-muted/50"
+                      />
+                      <input
+                        type="text"
+                        value={newForm.primary_color}
+                        onChange={(e) =>
+                          setNewForm({
+                            ...newForm,
+                            primary_color: e.target.value,
+                          })
+                        }
+                        className="flex-1 px-4 py-2.5 bg-muted/50 border border-border rounded-lg uppercase font-mono text-sm"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-muted-foreground">
+                      Voice
+                    </label>
+                    <select
+                      value={newForm.voice}
                       onChange={(e) =>
-                        setNewForm({
-                          ...newForm,
-                          primary_color: e.target.value,
-                        })
+                        setNewForm({ ...newForm, voice: e.target.value })
                       }
-                      className="h-11 w-20 rounded-lg cursor-pointer border border-border p-1 bg-muted/50"
-                    />
-                    <input
-                      type="text"
-                      value={newForm.primary_color}
-                      onChange={(e) =>
-                        setNewForm({
-                          ...newForm,
-                          primary_color: e.target.value,
-                        })
-                      }
-                      className="flex-1 px-4 py-2.5 bg-muted/50 border border-border rounded-lg uppercase font-mono text-sm"
-                    />
+                      className="w-full px-4 py-2.5 bg-muted/50 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 appearance-none"
+                    >
+                      <option value="alloy">Alloy</option>
+                      <option value="echo">Echo</option>
+                      <option value="shimmer">Shimmer</option>
+                      <option value="ash">Ash</option>
+                      <option value="ballad">Ballad</option>
+                      <option value="coral">Coral (Default)</option>
+                      <option value="sage">Sage</option>
+                      <option value="verse">Verse</option>
+                    </select>
                   </div>
                 </div>
+
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-muted-foreground">
                     System Prompt
@@ -553,6 +582,10 @@ export default function AdminDashboard() {
                               {customer.usage_count || 0} calls
                             </span>
                             <span>•</span>
+                            <span className="bg-muted/30 px-1.5 py-0.5 rounded capitalize">
+                              {customer.voice || "coral"}
+                            </span>
+                            <span>•</span>
                             <span>ID: {customer.id.slice(0, 8)}...</span>
                             <span>•</span>
                             <span>
@@ -698,25 +731,51 @@ export default function AdminDashboard() {
                             />
                           </div>
                         </div>
-                        <div className="space-y-2">
-                          <label className="text-xs font-medium text-muted-foreground uppercase">
-                            Brand Color
-                          </label>
-                          <div className="flex items-center gap-3">
-                            <input
-                              type="color"
-                              value={editForm.primary_color}
+                        <div className="grid grid-cols-2 gap-4">
+                          <div className="space-y-2">
+                            <label className="text-xs font-medium text-muted-foreground uppercase">
+                              Brand Color
+                            </label>
+                            <div className="flex items-center gap-3">
+                              <input
+                                type="color"
+                                value={editForm.primary_color}
+                                onChange={(e) =>
+                                  setEditForm({
+                                    ...editForm,
+                                    primary_color: e.target.value,
+                                  })
+                                }
+                                className="h-9 w-16 rounded cursor-pointer border border-border p-0.5 bg-background"
+                              />
+                              <span className="font-mono text-sm">
+                                {editForm.primary_color}
+                              </span>
+                            </div>
+                          </div>
+                          <div className="space-y-2">
+                            <label className="text-xs font-medium text-muted-foreground uppercase">
+                              Voice
+                            </label>
+                            <select
+                              value={editForm.voice}
                               onChange={(e) =>
                                 setEditForm({
                                   ...editForm,
-                                  primary_color: e.target.value,
+                                  voice: e.target.value,
                                 })
                               }
-                              className="h-9 w-16 rounded cursor-pointer border border-border p-0.5 bg-background"
-                            />
-                            <span className="font-mono text-sm">
-                              {editForm.primary_color}
-                            </span>
+                              className="w-full h-9 px-3 rounded-lg bg-background border border-border text-xs focus:ring-2 focus:ring-primary/20 outline-none appearance-none"
+                            >
+                              <option value="alloy">Alloy</option>
+                              <option value="echo">Echo</option>
+                              <option value="shimmer">Shimmer</option>
+                              <option value="ash">Ash</option>
+                              <option value="ballad">Ballad</option>
+                              <option value="coral">Coral</option>
+                              <option value="sage">Sage</option>
+                              <option value="verse">Verse</option>
+                            </select>
                           </div>
                         </div>
                         <div className="flex gap-3 justify-end pt-2 border-t border-border/50">

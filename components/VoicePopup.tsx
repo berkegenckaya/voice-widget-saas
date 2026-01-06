@@ -221,6 +221,7 @@ export default function VoicePopup({
       initialPrompt ||
       "You are a helpful AI assistant. Keep your responses concise.",
     greetingPrompt: initialGreeting || "",
+    voice: "coral",
   });
 
   // Validate API Key on mount and get config
@@ -242,6 +243,7 @@ export default function VoicePopup({
             systemPrompt:
               data.systemPrompt || "You are a helpful AI assistant.",
             greetingPrompt: data.greetingPrompt || "",
+            voice: data.voice || "coral",
           });
         }
       } catch (e) {
@@ -403,7 +405,7 @@ export default function VoicePopup({
           type: "session.update",
           session: {
             modalities: ["audio", "text"],
-            voice: "coral",
+            voice: config.voice as any,
             instructions: `${BASE_SYSTEM_PROMPT}\n\nSpecific Instructions:\n${config.systemPrompt}`,
             turn_detection: { type: "server_vad" },
             input_audio_transcription: { model: "whisper-1" },
