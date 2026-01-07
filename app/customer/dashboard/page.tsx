@@ -67,6 +67,7 @@ export default function CustomerDashboard() {
     greeting_prompt: "",
     primary_color: "",
     openai_api_key: "",
+    widget_title: "",
   });
 
   const fetchData = useCallback(async () => {
@@ -93,6 +94,7 @@ export default function CustomerDashboard() {
           greeting_prompt: settingsData.settings.greeting_prompt || "",
           primary_color: settingsData.settings.primary_color || "",
           openai_api_key: settingsData.settings.openai_api_key || "",
+          widget_title: settingsData.settings.widget_title || "Voice Assistant",
         });
       }
     } catch (err) {
@@ -490,6 +492,24 @@ export default function CustomerDashboard() {
                       })
                     }
                     className="w-full bg-black/30 rounded-xl p-4 border border-white/5 text-sm text-gray-400 leading-relaxed italic h-32 outline-none focus:border-primary/30 transition-colors"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[10px] uppercase tracking-widest text-gray-500 font-bold mb-2 block">
+                    Widget Title
+                  </label>
+                  <input
+                    type="text"
+                    value={settings.widget_title}
+                    onChange={(e) =>
+                      setSettings({
+                        ...settings,
+                        widget_title: e.target.value,
+                      })
+                    }
+                    className="w-full bg-black/30 rounded-xl p-4 border border-white/5 text-sm text-gray-400 outline-none focus:border-primary/30 transition-colors"
+                    placeholder="e.g. My Custom Assistant"
                   />
                 </div>
 

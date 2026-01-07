@@ -166,6 +166,7 @@ interface VoicePopupProps {
   primaryColor?: string;
   systemPrompt?: string;
   greetingPrompt?: string;
+  widgetTitle?: string;
 }
 
 export default function VoicePopup({
@@ -175,6 +176,7 @@ export default function VoicePopup({
   primaryColor: initialColor,
   systemPrompt: initialPrompt,
   greetingPrompt: initialGreeting,
+  widgetTitle: initialWidgetTitle,
 }: VoicePopupProps) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const pcRef = useRef<RTCPeerConnection | null>(null);
@@ -222,6 +224,7 @@ export default function VoicePopup({
       "You are a helpful AI assistant. Keep your responses concise.",
     greetingPrompt: initialGreeting || "",
     voice: "coral",
+    widgetTitle: initialWidgetTitle || "Voice Assistant",
   });
 
   // Validate API Key on mount and get config
@@ -244,6 +247,7 @@ export default function VoicePopup({
               data.systemPrompt || "You are a helpful AI assistant.",
             greetingPrompt: data.greetingPrompt || "",
             voice: data.voice || "coral",
+            widgetTitle: data.widgetTitle || "Voice Assistant",
           });
         }
       } catch (e) {
@@ -659,7 +663,7 @@ export default function VoicePopup({
               <p className="text-sm font-medium text-foreground">
                 {isConnected && sessionReady
                   ? "Listening..."
-                  : "Voice Assistant"}
+                  : config.widgetTitle}
               </p>
               <p className="text-xs text-muted-foreground mt-0.5">
                 {isConnected ? "Speak to interact" : "Start a conversation"}

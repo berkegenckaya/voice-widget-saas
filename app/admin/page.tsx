@@ -34,6 +34,7 @@ interface Customer {
   plan: string;
   created_at: string;
   voice: string;
+  widget_title: string;
 }
 
 export default function AdminDashboard() {
@@ -47,6 +48,7 @@ export default function AdminDashboard() {
     greeting_prompt: "",
     primary_color: "",
     voice: "coral",
+    widget_title: "",
   });
   const [isCreating, setIsCreating] = useState(false);
   const [newForm, setNewForm] = useState({
@@ -57,6 +59,7 @@ export default function AdminDashboard() {
     greeting_prompt: "",
     primary_color: "#8B5CF6",
     voice: "coral",
+    widget_title: "Voice Assistant",
   });
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -105,6 +108,7 @@ export default function AdminDashboard() {
           greeting_prompt: "",
           primary_color: "#8B5CF6",
           voice: "coral",
+          widget_title: "Voice Assistant",
         });
         fetchCustomers();
       }
@@ -155,6 +159,7 @@ export default function AdminDashboard() {
       greeting_prompt: customer.greeting_prompt || "",
       primary_color: customer.primary_color,
       voice: customer.voice || "coral",
+      widget_title: customer.widget_title || "Voice Assistant",
     });
   };
 
@@ -444,6 +449,23 @@ export default function AdminDashboard() {
                       })
                     }
                     className="w-full px-4 py-3 bg-muted/50 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all min-h-[80px] resize-none"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-muted-foreground">
+                    Widget Title
+                  </label>
+                  <input
+                    placeholder="e.g. 'My Voice Assistant'"
+                    value={newForm.widget_title}
+                    onChange={(e) =>
+                      setNewForm({
+                        ...newForm,
+                        widget_title: e.target.value,
+                      })
+                    }
+                    className="w-full px-4 py-2.5 bg-muted/50 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all"
                   />
                 </div>
 
@@ -777,6 +799,22 @@ export default function AdminDashboard() {
                               <option value="verse">Verse</option>
                             </select>
                           </div>
+                        </div>
+                        <div className="space-y-2">
+                          <label className="text-xs font-medium text-muted-foreground uppercase">
+                            Widget Title
+                          </label>
+                          <input
+                            value={editForm.widget_title}
+                            onChange={(e) =>
+                              setEditForm({
+                                ...editForm,
+                                widget_title: e.target.value,
+                              })
+                            }
+                            className="w-full px-3 py-2 rounded-lg bg-background border border-border text-sm focus:ring-2 focus:ring-primary/20 outline-none"
+                            placeholder="Widget Title"
+                          />
                         </div>
                         <div className="flex gap-3 justify-end pt-2 border-t border-border/50">
                           <Button
