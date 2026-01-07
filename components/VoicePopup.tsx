@@ -2,7 +2,9 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Mic, X } from "lucide-react";
+
+import { Mic, X, Loader2, Sun, Moon } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 // ---------- Audio RMS Hook ----------
 function useAudioRMS(stream?: MediaStream | null) {
@@ -184,6 +186,7 @@ interface VoicePopupProps {
   greetingPrompt?: string;
   widgetTitle?: string;
   widgetIconUrl?: string;
+  theme?: "light" | "dark";
 }
 
 export default function VoicePopup({
@@ -195,6 +198,7 @@ export default function VoicePopup({
   greetingPrompt: initialGreeting,
   widgetTitle: initialWidgetTitle,
   widgetIconUrl: initialWidgetIconUrl,
+  theme: initialTheme = "light",
 }: VoicePopupProps) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const pcRef = useRef<RTCPeerConnection | null>(null);
@@ -244,6 +248,7 @@ export default function VoicePopup({
     voice: "coral",
     widgetTitle: initialWidgetTitle || "Voice Assistant",
     widgetIconUrl: initialWidgetIconUrl || "",
+    theme: initialTheme || "light",
   });
 
   // Validate API Key on mount and get config
@@ -268,6 +273,7 @@ export default function VoicePopup({
             voice: data.voice || "coral",
             widgetTitle: data.widgetTitle || "Voice Assistant",
             widgetIconUrl: data.widgetIconUrl || "",
+            theme: data.theme || "light",
           });
         }
       } catch (e) {
@@ -663,7 +669,10 @@ export default function VoicePopup({
 
       {/* Popup */}
       <div
-        className="fixed z-50 w-full max-w-[500px] h-[80px] overflow-hidden rounded-3xl shadow-2xl bg-background"
+        className={cn(
+          "fixed z-50 w-full max-w-[500px] h-[80px] overflow-hidden rounded-3xl shadow-2xl transition-all duration-300",
+          config.theme === "dark" ? "bg-[#1f1f1f]" : "bg-background"
+        )}
         style={{
           animation: isClosing
             ? "slideOutPopup 0.4s cubic-bezier(0.16, 1, 0.3, 1)"
@@ -683,13 +692,25 @@ export default function VoicePopup({
 
           {/* Right: Text + Button */}
           <div className="flex-1 flex items-center justify-between gap-4">
-            <div className="flex-1">
-              <p className="text-sm font-medium text-foreground">
+            <div className="flex-1 min-w-0">
+              <p
+                className={cn(
+                  "text-sm font-medium truncate transition-colors duration-300",
+                  config.theme === "dark" ? "text-white" : "text-foreground"
+                )}
+              >
                 {isConnected && sessionReady
                   ? "Listening..."
                   : config.widgetTitle}
               </p>
-              <p className="text-xs text-muted-foreground mt-0.5">
+              <p
+                className={cn(
+                  "text-xs truncate transition-colors duration-300",
+                  config.theme === "dark"
+                    ? "text-gray-400"
+                    : "text-muted-foreground"
+                )}
+              >
                 {isConnected ? "Speak to interact" : "Start a conversation"}
               </p>
             </div>
@@ -697,13 +718,19 @@ export default function VoicePopup({
             {/* Action Button */}
             <Button
               onClick={isConnected ? stop : start}
-              className={`rounded-full px-6 py-6 text-base font-medium ${
-                isConnected
-                  ? "bg-destructive hover:bg-destructive/90"
+              className={cn(
+                "rounded-full px-6 py-6 text-base font-medium transition-all hover:scale-105 active:scale-95 disabled:opacity-50",
+                config.theme === "dark" && !isConnected
+                  ? "bg-white text-black hover:bg-white/90"
+                  : isConnected
+                  ? "bg-destructive hover:bg-destructive/90 text-white"
                   : "hover:opacity-90 text-white"
-              }`}
+              )}
               style={{
-                backgroundColor: isConnected ? undefined : config.primaryColor,
+                backgroundColor:
+                  isConnected || (config.theme === "dark" && !isConnected)
+                    ? undefined
+                    : config.primaryColor,
               }}
             >
               {isConnected ? "Stop" : "Start"}
@@ -715,7 +742,12 @@ export default function VoicePopup({
             variant="ghost"
             size="icon"
             onClick={handleClose}
-            className="h-8 w-8 rounded-full hover:bg-muted flex-shrink-0"
+            className={cn(
+              "h-8 w-8 rounded-full flex-shrink-0 transition-colors",
+              config.theme === "dark"
+                ? "text-gray-400 hover:bg-white/10 hover:text-white"
+                : "hover:bg-muted"
+            )}
           >
             <X className="h-4 w-4" />
           </Button>

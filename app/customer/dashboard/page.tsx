@@ -2,21 +2,24 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import { cn } from "@/lib/utils";
 import {
   Activity,
   LogOut,
   BarChart3,
   Clock,
   Zap,
-  Code,
-  Copy,
-  Check,
-  Globe,
-  Settings,
   ChevronRight,
   TrendingUp,
   Image as ImageIcon,
   Upload,
+  Sun,
+  Moon,
+  Globe,
+  Settings,
+  Code,
+  Copy,
+  Check,
 } from "lucide-react";
 import {
   XAxis,
@@ -71,6 +74,7 @@ export default function CustomerDashboard() {
     openai_api_key: "",
     widget_title: "",
     widget_icon_url: "",
+    theme: "light",
   });
 
   const fetchData = useCallback(async () => {
@@ -99,6 +103,7 @@ export default function CustomerDashboard() {
           openai_api_key: settingsData.settings.openai_api_key || "",
           widget_title: settingsData.settings.widget_title || "Voice Assistant",
           widget_icon_url: settingsData.settings.widget_icon_url || "",
+          theme: settingsData.settings.theme || "light",
         });
       }
     } catch (err) {
@@ -577,6 +582,42 @@ export default function CustomerDashboard() {
                         Remove
                       </button>
                     )}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-[10px] uppercase tracking-widest text-gray-500 font-bold mb-2 block">
+                    Widget Theme
+                  </label>
+                  <div className="flex bg-black/30 p-1 rounded-xl border border-white/5 w-fit">
+                    <button
+                      onClick={() =>
+                        setSettings({ ...settings, theme: "light" })
+                      }
+                      className={cn(
+                        "flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium transition-all",
+                        settings.theme === "light"
+                          ? "bg-white/10 text-white"
+                          : "text-gray-500 hover:text-gray-300"
+                      )}
+                    >
+                      <Sun className="w-4 h-4" />
+                      Light
+                    </button>
+                    <button
+                      onClick={() =>
+                        setSettings({ ...settings, theme: "dark" })
+                      }
+                      className={cn(
+                        "flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium transition-all",
+                        settings.theme === "dark"
+                          ? "bg-white/10 text-white"
+                          : "text-gray-500 hover:text-gray-300"
+                      )}
+                    >
+                      <Moon className="w-4 h-4" />
+                      Dark
+                    </button>
                   </div>
                 </div>
 
