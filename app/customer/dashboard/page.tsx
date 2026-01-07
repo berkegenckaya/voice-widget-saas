@@ -15,6 +15,8 @@ import {
   Settings,
   ChevronRight,
   TrendingUp,
+  Image as ImageIcon,
+  Upload,
 } from "lucide-react";
 import {
   XAxis,
@@ -68,6 +70,7 @@ export default function CustomerDashboard() {
     primary_color: "",
     openai_api_key: "",
     widget_title: "",
+    widget_icon_url: "",
   });
 
   const fetchData = useCallback(async () => {
@@ -95,6 +98,7 @@ export default function CustomerDashboard() {
           primary_color: settingsData.settings.primary_color || "",
           openai_api_key: settingsData.settings.openai_api_key || "",
           widget_title: settingsData.settings.widget_title || "Voice Assistant",
+          widget_icon_url: settingsData.settings.widget_icon_url || "",
         });
       }
     } catch (err) {
@@ -133,6 +137,30 @@ export default function CustomerDashboard() {
       }
     } catch (e) {
       setSaveStatus("error");
+    }
+  };
+
+  const handleIconUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const formData = new FormData();
+    formData.append("file", file);
+
+    try {
+      const res = await fetch("/api/customers/upload-icon", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await res.json();
+      if (data.url) {
+        setSettings((prev) => ({ ...prev, widget_icon_url: data.url }));
+      } else {
+        alert(data.error || "Upload failed");
+      }
+    } catch (err) {
+      console.error("Upload error:", err);
+      alert("Failed to upload icon");
     }
   };
 
@@ -511,6 +539,45 @@ export default function CustomerDashboard() {
                     className="w-full bg-black/30 rounded-xl p-4 border border-white/5 text-sm text-gray-400 outline-none focus:border-primary/30 transition-colors"
                     placeholder="e.g. My Custom Assistant"
                   />
+                </div>
+
+                <div>
+                  <label className="text-[10px] uppercase tracking-widest text-gray-500 font-bold mb-2 block">
+                    Widget Icon
+                  </label>
+                  <div className="flex items-center gap-4">
+                    <div className="w-12 h-12 rounded-full bg-black/30 border border-white/5 flex items-center justify-center overflow-hidden">
+                      {settings.widget_icon_url ? (
+                        <img
+                          src={settings.widget_icon_url}
+                          alt="Icon"
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <ImageIcon className="w-5 h-5 text-gray-600" />
+                      )}
+                    </div>
+                    <label className="flex items-center gap-2 px-3 py-2 bg-white/5 hover:bg-white/10 rounded-lg cursor-pointer transition-colors border border-white/5">
+                      <Upload className="w-4 h-4 text-gray-400" />
+                      <span className="text-xs text-gray-400">Upload Icon</span>
+                      <input
+                        type="file"
+                        className="hidden"
+                        accept="image/*"
+                        onChange={handleIconUpload}
+                      />
+                    </label>
+                    {settings.widget_icon_url && (
+                      <button
+                        onClick={() =>
+                          setSettings({ ...settings, widget_icon_url: "" })
+                        }
+                        className="text-[10px] text-red-500/50 hover:text-red-500 transition-colors"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 <div>

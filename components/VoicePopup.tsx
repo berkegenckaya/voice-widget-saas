@@ -97,14 +97,22 @@ function useAudioRMS(stream?: MediaStream | null) {
 }
 
 // ---------- Logo that "talks" ----------
-function TalkingLogo({ rms, color }: { rms: number; color: string }) {
+function TalkingLogo({
+  rms,
+  color,
+  iconUrl,
+}: {
+  rms: number;
+  color: string;
+  iconUrl?: string;
+}) {
   const power = Math.min(Math.max((rms - 0.01) * 3.5, 0), 1);
   const scale = 1 + power * 0.2;
   const glow = power * 20;
 
   return (
     <div
-      className="grid place-items-center rounded-full border border-border"
+      className="grid place-items-center rounded-full border border-border overflow-hidden"
       style={{
         width: 60,
         height: 60,
@@ -115,7 +123,15 @@ function TalkingLogo({ rms, color }: { rms: number; color: string }) {
       }}
       aria-label="Speaking indicator"
     >
-      <Mic className="h-6 w-6" style={{ color: color }} />
+      {iconUrl ? (
+        <img
+          src={iconUrl}
+          alt="Project Icon"
+          className="w-full h-full object-cover"
+        />
+      ) : (
+        <Mic className="h-6 w-6" style={{ color: color }} />
+      )}
     </div>
   );
 }
@@ -167,6 +183,7 @@ interface VoicePopupProps {
   systemPrompt?: string;
   greetingPrompt?: string;
   widgetTitle?: string;
+  widgetIconUrl?: string;
 }
 
 export default function VoicePopup({
@@ -177,6 +194,7 @@ export default function VoicePopup({
   systemPrompt: initialPrompt,
   greetingPrompt: initialGreeting,
   widgetTitle: initialWidgetTitle,
+  widgetIconUrl: initialWidgetIconUrl,
 }: VoicePopupProps) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const pcRef = useRef<RTCPeerConnection | null>(null);
@@ -225,6 +243,7 @@ export default function VoicePopup({
     greetingPrompt: initialGreeting || "",
     voice: "coral",
     widgetTitle: initialWidgetTitle || "Voice Assistant",
+    widgetIconUrl: initialWidgetIconUrl || "",
   });
 
   // Validate API Key on mount and get config
@@ -248,6 +267,7 @@ export default function VoicePopup({
             greetingPrompt: data.greetingPrompt || "",
             voice: data.voice || "coral",
             widgetTitle: data.widgetTitle || "Voice Assistant",
+            widgetIconUrl: data.widgetIconUrl || "",
           });
         }
       } catch (e) {
@@ -654,7 +674,11 @@ export default function VoicePopup({
         <div className="flex items-center gap-6 p-2">
           {/* Left: Mic Icon Circle */}
           <div className="flex-shrink-0">
-            <TalkingLogo rms={rms} color={config.primaryColor} />
+            <TalkingLogo
+              rms={rms}
+              color={config.primaryColor}
+              iconUrl={config.widgetIconUrl}
+            />
           </div>
 
           {/* Right: Text + Button */}
