@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import {
@@ -17,6 +17,11 @@ import {
   Moon,
   Globe,
   Settings,
+  Palette,
+  Sparkles,
+  Wand2,
+  X,
+  Loader2,
   Code,
   Copy,
   Check,
@@ -76,6 +81,14 @@ export default function CustomerDashboard() {
     widget_icon_url: "",
     theme: "light",
   });
+  const [initialSettings, setInitialSettings] = useState({ ...settings });
+  const [activeTab, setActiveTab] = useState<
+    "appearance" | "personality" | "advanced"
+  >("appearance");
+
+  const hasChanges = useMemo(() => {
+    return JSON.stringify(settings) !== JSON.stringify(initialSettings);
+  }, [settings, initialSettings]);
 
   const fetchData = useCallback(async () => {
     try {
@@ -96,7 +109,7 @@ export default function CustomerDashboard() {
       );
       const settingsData = await settingsRes.json();
       if (settingsData.success) {
-        setSettings({
+        const fetchedSettings = {
           system_prompt: settingsData.settings.system_prompt || "",
           greeting_prompt: settingsData.settings.greeting_prompt || "",
           primary_color: settingsData.settings.primary_color || "",
@@ -104,7 +117,9 @@ export default function CustomerDashboard() {
           widget_title: settingsData.settings.widget_title || "Voice Assistant",
           widget_icon_url: settingsData.settings.widget_icon_url || "",
           theme: settingsData.settings.theme || "light",
-        });
+        };
+        setSettings(fetchedSettings);
+        setInitialSettings(fetchedSettings);
       }
     } catch (err) {
       console.error("Failed to fetch dashboard data", err);
@@ -132,6 +147,7 @@ export default function CustomerDashboard() {
       const data = await res.json();
       if (data.success) {
         setSaveStatus("saved");
+        setInitialSettings({ ...settings });
         setSettings((prev) => ({
           ...prev,
           openai_api_key: data.settings.openai_api_key,
@@ -473,214 +489,349 @@ export default function CustomerDashboard() {
 
           {/* Configuration sidebar */}
           <div className="space-y-6">
-            <div className="bg-[#121214] border border-white/5 rounded-3xl p-8 shadow-xl">
-              <div className="flex items-center gap-3 mb-6">
-                <Settings className="w-5 h-5 text-gray-400" />
-                <h2 className="text-lg font-bold text-white">
-                  Widget Settings
-                </h2>
+            <div className="bg-[#121214] border border-white/5 rounded-3xl p-6 shadow-xl">
+              <div className="flex md:flex-row flex-col items-center justify-between mb-4">
+                <div className="flex items-center md:mb-0 mb-4 gap-3">
+                  <Settings className="w-5 h-5 text-gray-400" />
+                  <h2 className="text-lg font-bold text-white">
+                    Widget Settings
+                  </h2>
+                </div>
+
+                {/* Tab Switcher */}
+                <div className="flex bg-black/40 p-1 rounded-xl border border-white/5">
+                  <button
+                    onClick={() => setActiveTab("appearance")}
+                    className={cn(
+                      "px-4 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all",
+                      activeTab === "appearance"
+                        ? "bg-primary text-black shadow-lg shadow-primary/20"
+                        : "text-gray-500 hover:text-gray-300"
+                    )}
+                  >
+                    Appearance
+                  </button>
+                  <button
+                    onClick={() => setActiveTab("personality")}
+                    className={cn(
+                      "px-4 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all",
+                      activeTab === "personality"
+                        ? "bg-primary text-black shadow-lg shadow-primary/20"
+                        : "text-gray-500 hover:text-gray-300"
+                    )}
+                  >
+                    Personality
+                  </button>
+                  <button
+                    onClick={() => setActiveTab("advanced")}
+                    className={cn(
+                      "px-4 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all",
+                      activeTab === "advanced"
+                        ? "bg-primary text-black shadow-lg shadow-primary/20"
+                        : "text-gray-500 hover:text-gray-300"
+                    )}
+                  >
+                    Advanced
+                  </button>
+                </div>
               </div>
 
-              <div className="space-y-6">
-                <div>
-                  <label className="text-[10px] uppercase tracking-widest text-gray-500 font-bold mb-2 block">
-                    Brand Color
-                  </label>
-                  <div className="flex items-center gap-3">
-                    <input
-                      type="color"
-                      value={settings.primary_color}
-                      onChange={(e) =>
-                        setSettings({
-                          ...settings,
-                          primary_color: e.target.value,
-                        })
-                      }
-                      className="w-10 h-10 rounded-xl bg-transparent border border-white/10 cursor-pointer overflow-hidden"
-                    />
-                    <input
-                      type="text"
-                      value={settings.primary_color}
-                      onChange={(e) =>
-                        setSettings({
-                          ...settings,
-                          primary_color: e.target.value,
-                        })
-                      }
-                      className="font-mono text-sm text-gray-300 bg-transparent border-none focus:ring-0 w-24"
-                    />
-                  </div>
-                </div>
+              <div className="">
+                <div className="space-y-8 min-h-[400px]">
+                  {/* Appearance Tab Content */}
+                  {activeTab === "appearance" && (
+                    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-300">
+                      <div className="flex items-center gap-2.5 border-b border-white/5 pb-3">
+                        <div className="p-1.5 bg-primary/10 rounded-lg">
+                          <Palette className="w-4 h-4 text-primary" />
+                        </div>
+                        <h3 className="text-sm font-bold text-white uppercase tracking-wider">
+                          Visual Identity
+                        </h3>
+                      </div>
 
-                <div>
-                  <label className="text-[10px] uppercase tracking-widest text-gray-500 font-bold mb-2 block">
-                    System persona
-                  </label>
-                  <textarea
-                    value={settings.system_prompt}
-                    onChange={(e) =>
-                      setSettings({
-                        ...settings,
-                        system_prompt: e.target.value,
-                      })
-                    }
-                    className="w-full bg-black/30 rounded-xl p-4 border border-white/5 text-sm text-gray-400 leading-relaxed italic h-32 outline-none focus:border-primary/30 transition-colors"
-                  />
-                </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-8">
+                        {/* Brand Color */}
+                        <div className="space-y-3">
+                          <label className="text-[10px] uppercase tracking-widest text-gray-500 font-bold block ml-1">
+                            Brand Color
+                          </label>
+                          <div className="flex items-center gap-3 bg-black/30 p-2.5 rounded-2xl border border-white/5 hover:border-white/10 transition-colors">
+                            <div className="relative group/color">
+                              <input
+                                type="color"
+                                value={settings.primary_color}
+                                onChange={(e) =>
+                                  setSettings({
+                                    ...settings,
+                                    primary_color: e.target.value,
+                                  })
+                                }
+                                className="w-10 h-10 rounded-xl cursor-pointer bg-transparent border-none appearance-none [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:rounded-xl [&::-webkit-color-swatch]:border-none"
+                              />
+                            </div>
+                            <input
+                              type="text"
+                              value={settings.primary_color}
+                              onChange={(e) =>
+                                setSettings({
+                                  ...settings,
+                                  primary_color: e.target.value,
+                                })
+                              }
+                              className="font-mono text-sm text-gray-300 bg-transparent border-none focus:ring-0 w-full"
+                              placeholder="#000000"
+                            />
+                          </div>
+                        </div>
 
-                <div>
-                  <label className="text-[10px] uppercase tracking-widest text-gray-500 font-bold mb-2 block">
-                    Widget Title
-                  </label>
-                  <input
-                    type="text"
-                    value={settings.widget_title}
-                    onChange={(e) =>
-                      setSettings({
-                        ...settings,
-                        widget_title: e.target.value,
-                      })
-                    }
-                    className="w-full bg-black/30 rounded-xl p-4 border border-white/5 text-sm text-gray-400 outline-none focus:border-primary/30 transition-colors"
-                    placeholder="e.g. My Custom Assistant"
-                  />
-                </div>
+                        {/* Widget Theme */}
+                        <div className="space-y-3">
+                          <label className="text-[10px] uppercase tracking-widest text-gray-500 font-bold block ml-1">
+                            Widget Theme
+                          </label>
+                          <div className="flex bg-black/30 p-1.5 rounded-2xl border border-white/5 w-fit h-[62px] items-center">
+                            <button
+                              onClick={() =>
+                                setSettings({ ...settings, theme: "light" })
+                              }
+                              className={cn(
+                                "flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold transition-all h-full",
+                                settings.theme === "light"
+                                  ? "bg-white/10 text-white shadow-lg ring-1 ring-white/10"
+                                  : "text-gray-500 hover:text-gray-300 hover:bg-white/5"
+                              )}
+                            >
+                              <Sun className="w-4 h-4" />
+                              Light
+                            </button>
+                            <button
+                              onClick={() =>
+                                setSettings({ ...settings, theme: "dark" })
+                              }
+                              className={cn(
+                                "flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold transition-all h-full",
+                                settings.theme === "dark"
+                                  ? "bg-white/10 text-white shadow-lg ring-1 ring-white/10"
+                                  : "text-gray-500 hover:text-gray-300 hover:bg-white/5"
+                              )}
+                            >
+                              <Moon className="w-4 h-4" />
+                              Dark
+                            </button>
+                          </div>
+                        </div>
 
-                <div>
-                  <label className="text-[10px] uppercase tracking-widest text-gray-500 font-bold mb-2 block">
-                    Widget Icon
-                  </label>
-                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-full bg-black/30 border border-white/5 flex items-center justify-center overflow-hidden">
-                      {settings.widget_icon_url ? (
-                        <img
-                          src={settings.widget_icon_url}
-                          alt="Icon"
-                          className="w-full h-full object-cover"
-                        />
+                        {/* Widget Title */}
+                        <div className="space-y-3">
+                          <label className="text-[10px] uppercase tracking-widest text-gray-500 font-bold block ml-1">
+                            Widget Title
+                          </label>
+                          <div className="relative group">
+                            <input
+                              type="text"
+                              value={settings.widget_title}
+                              onChange={(e) =>
+                                setSettings({
+                                  ...settings,
+                                  widget_title: e.target.value,
+                                })
+                              }
+                              className="w-full bg-black/30 rounded-2xl p-4 border border-white/5 text-sm text-gray-300 outline-none focus:border-primary/20 hover:border-white/10 transition-all h-[62px]"
+                              placeholder="e.g. My Voice Assistant"
+                            />
+                            <div className="absolute right-4 top-1/2 -translate-y-1/2 opacity-20 group-focus-within:opacity-50 transition-opacity">
+                              <Settings className="w-4 h-4 text-gray-400" />
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Widget Icon */}
+                        <div className="space-y-3">
+                          <label className="text-[10px] uppercase tracking-widest text-gray-500 font-bold block ml-1">
+                            Widget Icon
+                          </label>
+                          <div className="flex items-center gap-3 bg-black/30 p-2.5 rounded-2xl border border-white/5 h-[62px] hover:border-white/10 transition-colors">
+                            <div className="w-10 h-10 rounded-full bg-black/40 border border-white/10 flex items-center justify-center overflow-hidden shrink-0 shadow-inner">
+                              {settings.widget_icon_url ? (
+                                <img
+                                  src={settings.widget_icon_url}
+                                  alt="Icon"
+                                  className="w-full h-full object-cover"
+                                />
+                              ) : (
+                                <ImageIcon className="w-4.5 h-4.5 text-gray-600" />
+                              )}
+                            </div>
+                            <label className="flex flex-1 items-center justify-center gap-2 px-4 py-2 bg-white/5 hover:bg-white/10 rounded-xl cursor-pointer transition-all border border-white/5 text-gray-400 hover:text-white h-full active:scale-95">
+                              <Upload className="w-3.5 h-3.5" />
+                              <span className="text-[11px] font-bold uppercase tracking-tight">
+                                Upload
+                              </span>
+                              <input
+                                type="file"
+                                className="hidden"
+                                accept="image/*"
+                                onChange={handleIconUpload}
+                              />
+                            </label>
+                            {settings.widget_icon_url && (
+                              <button
+                                onClick={() =>
+                                  setSettings({
+                                    ...settings,
+                                    widget_icon_url: "",
+                                  })
+                                }
+                                className="w-10 h-10 flex items-center justify-center text-red-500/40 hover:text-red-500 hover:bg-red-500/5 rounded-xl transition-all"
+                                title="Remove Icon"
+                              >
+                                <X className="w-4 h-4" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Personality Tab Content */}
+                  {activeTab === "personality" && (
+                    <div className="space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-300">
+                      <div className="flex items-center gap-2.5 border-b border-white/5 pb-3">
+                        <div className="p-1.5 bg-primary/10 rounded-lg">
+                          <Sparkles className="w-4 h-4 text-primary" />
+                        </div>
+                        <h3 className="text-sm font-bold text-white uppercase tracking-wider">
+                          AI Configuration
+                        </h3>
+                      </div>
+
+                      <div className="space-y-2">
+                        <div className="space-y-3">
+                          <label className="text-[10px] uppercase tracking-widest text-gray-500 font-bold block ml-1">
+                            System Persona / Role
+                          </label>
+                          <div className="relative group/persona">
+                            <textarea
+                              value={settings.system_prompt}
+                              onChange={(e) =>
+                                setSettings({
+                                  ...settings,
+                                  system_prompt: e.target.value,
+                                })
+                              }
+                              className="w-full bg-black/30 rounded-3xl p-5 border border-white/5 text-sm text-gray-400 leading-relaxed italic h-24 outline-none focus:border-primary/20 hover:border-white/10 transition-all scrollbar-thin scrollbar-thumb-white/10"
+                              placeholder="Define how the AI should behave..."
+                            />
+                          </div>
+                        </div>
+
+                        <div className="space-y-3">
+                          <label className="text-[10px] uppercase tracking-widest text-gray-500 font-bold block ml-1">
+                            Greeting Example
+                          </label>
+                          <textarea
+                            placeholder="e.g. 'Hello! How can I help?' (Leave blank for default)"
+                            value={settings.greeting_prompt}
+                            onChange={(e) =>
+                              setSettings({
+                                ...settings,
+                                greeting_prompt: e.target.value,
+                              })
+                            }
+                            className="w-full bg-black/30 rounded-3xl p-5 border border-white/5 text-sm text-gray-400 leading-relaxed italic h-24 outline-none focus:border-primary/20 hover:border-white/10 transition-all"
+                          />
+                          <div className="flex items-start justify-center gap-2 ml-1">
+                            <div className="mt-1 w-[6px] h-[6px] rounded-full bg-green-500/40 shrink-0" />
+                            <p className="text-[12px] text-gray-500/80 leading-normal">
+                              These settings will effect your widget's behavior.
+                              Please take consultation with the technical team
+                              before making changes.
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Advanced Tab Content */}
+                  {activeTab === "advanced" && (
+                    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-300">
+                      <div className="flex items-center gap-2.5 border-b border-white/5 pb-3">
+                        <div className="p-1.5 bg-primary/10 rounded-lg">
+                          <Code className="w-4 h-4 text-primary" />
+                        </div>
+                        <h3 className="text-sm font-bold text-white uppercase tracking-wider">
+                          Advanced Settings
+                        </h3>
+                      </div>
+
+                      <div className="space-y-3">
+                        <label className="text-[10px] uppercase tracking-widest text-gray-500 font-bold block ml-1">
+                          OpenAI API Key (Optional)
+                        </label>
+                        <div className="relative group">
+                          <input
+                            type="password"
+                            value={settings.openai_api_key}
+                            onChange={(e) =>
+                              setSettings({
+                                ...settings,
+                                openai_api_key: e.target.value,
+                              })
+                            }
+                            placeholder="sk-..."
+                            className="w-full bg-black/30 rounded-2xl p-5 border border-white/5 text-sm text-gray-400 font-mono outline-none focus:border-primary/20 hover:border-white/10 transition-all pr-12"
+                          />
+                          <div className="absolute right-5 top-1/2 -translate-y-1/2 opacity-20 group-focus-within:opacity-50 transition-opacity">
+                            <Zap className="w-4 h-4 text-primary" />
+                          </div>
+                        </div>
+                        <div className="flex items-start gap-2 ml-1">
+                          <div className="mt-1 w-1 h-1 rounded-full bg-gray-600 shrink-0" />
+                          <p className="text-[10px] text-gray-600 leading-normal">
+                            Using your own key removes usage limits. Your key is
+                            encrypted and never stored in plain text.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className=" flex flex-col items-center">
+                    <Button
+                      className="w-full h-14 rounded-2xl bg-primary hover:bg-primary/90 text-[13px] font-black uppercase tracking-widest shadow-2xl shadow-primary/20 transition-all hover:scale-[1.01] active:scale-[0.98] disabled:opacity-50 disabled:hover:scale-100"
+                      onClick={handleSaveSettings}
+                      disabled={saveStatus === "saving" || !hasChanges}
+                    >
+                      {saveStatus === "saving" ? (
+                        <div className="flex items-center gap-3">
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          Saving Changes...
+                        </div>
                       ) : (
-                        <ImageIcon className="w-5 h-5 text-gray-600" />
+                        "Save Settings"
+                      )}
+                    </Button>
+
+                    <div className="h-6 mt-3">
+                      {saveStatus === "saved" && (
+                        <p className="text-[11px] text-green-500 font-bold flex items-center gap-1.5 animate-in fade-in slide-in-from-top-2 duration-300">
+                          <div className="p-0.5 bg-green-500/20 rounded-full">
+                            <Check className="w-3 h-3" />
+                          </div>
+                          All changes applied successfully!
+                        </p>
+                      )}
+                      {saveStatus === "error" && (
+                        <p className="text-[11px] text-red-500 font-bold flex items-center gap-1.5 animate-in shake duration-300">
+                          <X className="w-3 h-3" /> Failed to save settings.
+                          Please try again.
+                        </p>
                       )}
                     </div>
-                    <label className="flex items-center gap-2 px-3 py-2 bg-white/5 hover:bg-white/10 rounded-lg cursor-pointer transition-colors border border-white/5">
-                      <Upload className="w-4 h-4 text-gray-400" />
-                      <span className="text-xs text-gray-400">Upload Icon</span>
-                      <input
-                        type="file"
-                        className="hidden"
-                        accept="image/*"
-                        onChange={handleIconUpload}
-                      />
-                    </label>
-                    {settings.widget_icon_url && (
-                      <button
-                        onClick={() =>
-                          setSettings({ ...settings, widget_icon_url: "" })
-                        }
-                        className="text-[10px] text-red-500/50 hover:text-red-500 transition-colors"
-                      >
-                        Remove
-                      </button>
-                    )}
                   </div>
-                </div>
-
-                <div>
-                  <label className="text-[10px] uppercase tracking-widest text-gray-500 font-bold mb-2 block">
-                    Widget Theme
-                  </label>
-                  <div className="flex bg-black/30 p-1 rounded-xl border border-white/5 w-fit">
-                    <button
-                      onClick={() =>
-                        setSettings({ ...settings, theme: "light" })
-                      }
-                      className={cn(
-                        "flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium transition-all",
-                        settings.theme === "light"
-                          ? "bg-white/10 text-white"
-                          : "text-gray-500 hover:text-gray-300"
-                      )}
-                    >
-                      <Sun className="w-4 h-4" />
-                      Light
-                    </button>
-                    <button
-                      onClick={() =>
-                        setSettings({ ...settings, theme: "dark" })
-                      }
-                      className={cn(
-                        "flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium transition-all",
-                        settings.theme === "dark"
-                          ? "bg-white/10 text-white"
-                          : "text-gray-500 hover:text-gray-300"
-                      )}
-                    >
-                      <Moon className="w-4 h-4" />
-                      Dark
-                    </button>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="text-[10px] uppercase tracking-widest text-gray-500 font-bold mb-2 block">
-                    Greeting Example
-                  </label>
-                  <textarea
-                    placeholder="e.g. 'Hello! How can I help?' (Leave blank for default)"
-                    value={settings.greeting_prompt}
-                    onChange={(e) =>
-                      setSettings({
-                        ...settings,
-                        greeting_prompt: e.target.value,
-                      })
-                    }
-                    className="w-full bg-black/30 rounded-xl p-4 border border-white/5 text-sm text-gray-400 leading-relaxed italic h-24 outline-none focus:border-primary/30 transition-colors"
-                  />
-                  <p className="text-[9px] text-gray-600 mt-2">
-                    This example will be used to guide the AI&apos;s initial
-                    greeting.
-                  </p>
-                </div>
-
-                <div>
-                  <label className="text-[10px] uppercase tracking-widest text-gray-500 font-bold mb-2 block">
-                    OpenAI API Key (Optional)
-                  </label>
-                  <input
-                    type="password"
-                    value={settings.openai_api_key}
-                    onChange={(e) =>
-                      setSettings({
-                        ...settings,
-                        openai_api_key: e.target.value,
-                      })
-                    }
-                    placeholder="sk-..."
-                    className="w-full bg-black/30 rounded-xl p-4 border border-white/5 text-sm text-gray-400 font-mono outline-none focus:border-primary/30 transition-colors"
-                  />
-                  <p className="text-[9px] text-gray-600 mt-2">
-                    Leave blank to use system API key.
-                  </p>
-                </div>
-
-                <div className="pt-4 border-t border-white/5">
-                  <Button
-                    className="w-full h-10 rounded-xl bg-primary hover:bg-primary/90 text-sm font-bold disabled:opacity-50"
-                    onClick={handleSaveSettings}
-                    disabled={saveStatus === "saving"}
-                  >
-                    {saveStatus === "saving" ? "Saving..." : "Save Changes"}
-                  </Button>
-                  {saveStatus === "saved" && (
-                    <p className="text-[10px] text-green-500 text-center mt-2 flex items-center justify-center gap-1">
-                      <Check className="w-3 h-3" /> Saved!
-                    </p>
-                  )}
-                  {saveStatus === "error" && (
-                    <p className="text-[10px] text-red-500 text-center mt-2">
-                      Failed to save.
-                    </p>
-                  )}
                 </div>
               </div>
             </div>
