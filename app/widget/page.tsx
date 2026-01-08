@@ -66,7 +66,7 @@ function WidgetContent() {
         style={{
           width: "100vw",
           height: "100vh",
-          background: "black",
+          background: "transparent",
           pointerEvents: "none",
           position: "relative",
         }}
