@@ -17,6 +17,8 @@ import {
   Activity,
   BarChart3,
   ChevronRight,
+  Image as ImageIcon,
+  Upload,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
@@ -34,6 +36,8 @@ interface Customer {
   plan: string;
   created_at: string;
   voice: string;
+  widget_title: string;
+  widget_icon_url: string;
 }
 
 export default function AdminDashboard() {
@@ -47,6 +51,8 @@ export default function AdminDashboard() {
     greeting_prompt: "",
     primary_color: "",
     voice: "coral",
+    widget_title: "",
+    widget_icon_url: "",
   });
   const [isCreating, setIsCreating] = useState(false);
   const [newForm, setNewForm] = useState({
@@ -57,6 +63,8 @@ export default function AdminDashboard() {
     greeting_prompt: "",
     primary_color: "#8B5CF6",
     voice: "coral",
+    widget_title: "Voice Assistant",
+    widget_icon_url: "",
   });
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -105,6 +113,8 @@ export default function AdminDashboard() {
           greeting_prompt: "",
           primary_color: "#8B5CF6",
           voice: "coral",
+          widget_title: "Voice Assistant",
+          widget_icon_url: "",
         });
         fetchCustomers();
       }
@@ -155,6 +165,8 @@ export default function AdminDashboard() {
       greeting_prompt: customer.greeting_prompt || "",
       primary_color: customer.primary_color,
       voice: customer.voice || "coral",
+      widget_title: customer.widget_title || "Voice Assistant",
+      widget_icon_url: customer.widget_icon_url || "",
     });
   };
 
@@ -171,6 +183,31 @@ export default function AdminDashboard() {
   const openEmbedModal = (customer: Customer) => {
     setSelectedCustomerForEmbed(customer);
     setEmbedModalOpen(true);
+  };
+
+  const handleIconUpload = async (file: File, isEdit: boolean) => {
+    const formData = new FormData();
+    formData.append("file", file);
+
+    try {
+      const res = await fetch("/api/customers/upload-icon", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await res.json();
+      if (data.url) {
+        if (isEdit) {
+          setEditForm((prev) => ({ ...prev, widget_icon_url: data.url }));
+        } else {
+          setNewForm((prev) => ({ ...prev, widget_icon_url: data.url }));
+        }
+      } else {
+        alert(data.error || "Upload failed");
+      }
+    } catch (err) {
+      console.error("Upload error:", err);
+      alert("Failed to upload icon");
+    }
   };
 
   const getEmbedCode = (apiKey: string) => {
@@ -445,6 +482,67 @@ export default function AdminDashboard() {
                     }
                     className="w-full px-4 py-3 bg-muted/50 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all min-h-[80px] resize-none"
                   />
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-muted-foreground">
+                    Widget Title
+                  </label>
+                  <input
+                    placeholder="e.g. 'My Voice Assistant'"
+                    value={newForm.widget_title}
+                    onChange={(e) =>
+                      setNewForm({
+                        ...newForm,
+                        widget_title: e.target.value,
+                      })
+                    }
+                    className="w-full px-4 py-2.5 bg-muted/50 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-muted-foreground">
+                    Widget Icon
+                  </label>
+                  <div className="flex items-center gap-4 p-3 bg-muted/30 rounded-lg border border-border/50">
+                    <div className="w-12 h-12 rounded-full bg-muted border border-border flex items-center justify-center overflow-hidden">
+                      {newForm.widget_icon_url ? (
+                        <img
+                          src={newForm.widget_icon_url}
+                          alt="Icon"
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <ImageIcon className="w-5 h-5 text-muted-foreground" />
+                      )}
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="flex items-center gap-2 px-3 py-1.5 bg-background hover:bg-muted rounded-md cursor-pointer transition-colors border border-border text-xs font-medium">
+                        <Upload className="w-3.5 h-3.5 text-muted-foreground" />
+                        <span>Upload Icon</span>
+                        <input
+                          type="file"
+                          className="hidden"
+                          accept="image/*"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) handleIconUpload(file, false);
+                          }}
+                        />
+                      </label>
+                      {newForm.widget_icon_url && (
+                        <button
+                          onClick={() =>
+                            setNewForm({ ...newForm, widget_icon_url: "" })
+                          }
+                          className="text-[10px] text-red-500 hover:underline text-left"
+                        >
+                          Remove icon
+                        </button>
+                      )}
+                    </div>
+                  </div>
                 </div>
 
                 <div className="flex justify-end gap-3 pt-2">
@@ -778,6 +876,70 @@ export default function AdminDashboard() {
                             </select>
                           </div>
                         </div>
+                        <div className="space-y-2">
+                          <label className="text-xs font-medium text-muted-foreground uppercase">
+                            Widget Title
+                          </label>
+                          <input
+                            value={editForm.widget_title}
+                            onChange={(e) =>
+                              setEditForm({
+                                ...editForm,
+                                widget_title: e.target.value,
+                              })
+                            }
+                            className="w-full px-3 py-2 rounded-lg bg-background border border-border text-sm focus:ring-2 focus:ring-primary/20 outline-none"
+                            placeholder="Widget Title"
+                          />
+                        </div>
+
+                        <div className="space-y-2">
+                          <label className="text-xs font-medium text-muted-foreground uppercase">
+                            Widget Icon
+                          </label>
+                          <div className="flex items-center gap-4 p-2 bg-background/50 rounded-lg border border-border/50">
+                            <div className="w-10 h-10 rounded-full bg-background border border-border flex items-center justify-center overflow-hidden">
+                              {editForm.widget_icon_url ? (
+                                <img
+                                  src={editForm.widget_icon_url}
+                                  alt="Icon"
+                                  className="w-full h-full object-cover"
+                                />
+                              ) : (
+                                <ImageIcon className="w-4 h-4 text-muted-foreground" />
+                              )}
+                            </div>
+                            <div className="flex flex-col gap-1">
+                              <label className="flex items-center gap-2 px-2 py-1 bg-background hover:bg-muted rounded-md cursor-pointer transition-colors border border-border text-[10px] font-medium">
+                                <Upload className="w-3 h-3 text-muted-foreground" />
+                                <span>Change Icon</span>
+                                <input
+                                  type="file"
+                                  className="hidden"
+                                  accept="image/*"
+                                  onChange={(e) => {
+                                    const file = e.target.files?.[0];
+                                    if (file) handleIconUpload(file, true);
+                                  }}
+                                />
+                              </label>
+                              {editForm.widget_icon_url && (
+                                <button
+                                  onClick={() =>
+                                    setEditForm({
+                                      ...editForm,
+                                      widget_icon_url: "",
+                                    })
+                                  }
+                                  className="text-[9px] text-red-500 hover:underline text-left px-1"
+                                >
+                                  Remove
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
                         <div className="flex gap-3 justify-end pt-2 border-t border-border/50">
                           <Button
                             size="sm"

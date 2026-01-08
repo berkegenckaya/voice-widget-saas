@@ -11,7 +11,7 @@ export async function GET(req: Request) {
 
     const { data: customer, error } = await supabase
         .from('customers')
-        .select('system_prompt, greeting_prompt, primary_color, openai_api_key')
+        .select('system_prompt, greeting_prompt, primary_color, openai_api_key, widget_title, widget_icon_url, theme')
         .eq('api_key', apiKey)
         .single();
 
@@ -31,7 +31,10 @@ export async function GET(req: Request) {
             greeting_prompt: customer.greeting_prompt,
             primary_color: customer.primary_color,
             openai_api_key: maskedKey,
-            has_custom_key: !!customer.openai_api_key
+            has_custom_key: !!customer.openai_api_key,
+            widget_title: customer.widget_title,
+            widget_icon_url: customer.widget_icon_url,
+            theme: customer.theme || 'light'
         }
     });
 }
@@ -39,7 +42,7 @@ export async function GET(req: Request) {
 export async function PATCH(req: Request) {
     const { searchParams } = new URL(req.url);
     const apiKey = searchParams.get('key');
-    const { system_prompt, greeting_prompt, primary_color, openai_api_key } = await req.json();
+    const { system_prompt, greeting_prompt, primary_color, openai_api_key, widget_title, widget_icon_url, theme } = await req.json();
 
     if (!apiKey) {
         return NextResponse.json({ error: 'Missing API Key' }, { status: 401 });
@@ -49,6 +52,9 @@ export async function PATCH(req: Request) {
     if (system_prompt !== undefined) updateData.system_prompt = system_prompt;
     if (greeting_prompt !== undefined) updateData.greeting_prompt = greeting_prompt;
     if (primary_color !== undefined) updateData.primary_color = primary_color;
+    if (widget_title !== undefined) updateData.widget_title = widget_title;
+    if (widget_icon_url !== undefined) updateData.widget_icon_url = widget_icon_url;
+    if (theme !== undefined) updateData.theme = theme;
     // Only update if it's NOT the masked value and not empty
     if (openai_api_key !== undefined && !openai_api_key.startsWith('sk-...')) {
         updateData.openai_api_key = openai_api_key || null;
@@ -74,7 +80,10 @@ export async function PATCH(req: Request) {
             greeting_prompt: data.greeting_prompt,
             primary_color: data.primary_color,
             openai_api_key: data.openai_api_key ? `sk-...${data.openai_api_key.slice(-4)}` : '',
-            has_custom_key: !!data.openai_api_key
+            has_custom_key: !!data.openai_api_key,
+            widget_title: data.widget_title,
+            widget_icon_url: data.widget_icon_url,
+            theme: data.theme || 'light'
         }
     });
 }

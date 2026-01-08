@@ -56,7 +56,7 @@ export async function POST(req: Request) {
   if (!await checkAuth()) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   try {
-    const { email, username, password, system_prompt, greeting_prompt, primary_color, voice } = await req.json();
+    const { email, username, password, system_prompt, greeting_prompt, primary_color, voice, widget_title, widget_icon_url } = await req.json();
     const apiKey = `pk_live_${uuidv4().replace(/-/g, '')}`;
 
     const { data, error } = await supabase
@@ -70,6 +70,8 @@ export async function POST(req: Request) {
         greeting_prompt: greeting_prompt || '',
         primary_color: primary_color || '#000000',
         voice: voice || 'coral',
+        widget_title: widget_title || 'Voice Assistant',
+        widget_icon_url: widget_icon_url || '',
         plan: 'free',
         usage_count: 0
       }])
@@ -87,8 +89,8 @@ export async function PUT(req: Request) {
   if (!await checkAuth()) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   try {
-    const { id, username, password, system_prompt, greeting_prompt, primary_color, voice } = await req.json();
-    const updateData: any = { username, system_prompt, greeting_prompt, primary_color, voice };
+    const { id, username, password, system_prompt, greeting_prompt, primary_color, voice, widget_title, widget_icon_url } = await req.json();
+    const updateData: any = { username, system_prompt, greeting_prompt, primary_color, voice, widget_title, widget_icon_url };
     if (password) {
       updateData.password = password;
     }

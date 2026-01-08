@@ -2,7 +2,9 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Mic, X } from "lucide-react";
+
+import { Mic, X, Loader2, Sun, Moon } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 // ---------- Audio RMS Hook ----------
 function useAudioRMS(stream?: MediaStream | null) {
@@ -97,14 +99,22 @@ function useAudioRMS(stream?: MediaStream | null) {
 }
 
 // ---------- Logo that "talks" ----------
-function TalkingLogo({ rms, color }: { rms: number; color: string }) {
+function TalkingLogo({
+  rms,
+  color,
+  iconUrl,
+}: {
+  rms: number;
+  color: string;
+  iconUrl?: string;
+}) {
   const power = Math.min(Math.max((rms - 0.01) * 3.5, 0), 1);
   const scale = 1 + power * 0.2;
   const glow = power * 20;
 
   return (
     <div
-      className="grid place-items-center rounded-full border border-border"
+      className="grid place-items-center rounded-full border border-border overflow-hidden"
       style={{
         width: 60,
         height: 60,
@@ -115,7 +125,15 @@ function TalkingLogo({ rms, color }: { rms: number; color: string }) {
       }}
       aria-label="Speaking indicator"
     >
-      <Mic className="h-6 w-6" style={{ color: color }} />
+      {iconUrl ? (
+        <img
+          src={iconUrl}
+          alt="Project Icon"
+          className="w-full h-full object-cover"
+        />
+      ) : (
+        <Mic className="h-6 w-6" style={{ color: color }} />
+      )}
     </div>
   );
 }
@@ -166,6 +184,9 @@ interface VoicePopupProps {
   primaryColor?: string;
   systemPrompt?: string;
   greetingPrompt?: string;
+  widgetTitle?: string;
+  widgetIconUrl?: string;
+  theme?: "light" | "dark";
 }
 
 export default function VoicePopup({
@@ -175,6 +196,9 @@ export default function VoicePopup({
   primaryColor: initialColor,
   systemPrompt: initialPrompt,
   greetingPrompt: initialGreeting,
+  widgetTitle: initialWidgetTitle,
+  widgetIconUrl: initialWidgetIconUrl,
+  theme: initialTheme = "light",
 }: VoicePopupProps) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const pcRef = useRef<RTCPeerConnection | null>(null);
@@ -222,6 +246,9 @@ export default function VoicePopup({
       "You are a helpful AI assistant. Keep your responses concise.",
     greetingPrompt: initialGreeting || "",
     voice: "coral",
+    widgetTitle: initialWidgetTitle || "Voice Assistant",
+    widgetIconUrl: initialWidgetIconUrl || "",
+    theme: initialTheme || "light",
   });
 
   // Validate API Key on mount and get config
@@ -244,6 +271,9 @@ export default function VoicePopup({
               data.systemPrompt || "You are a helpful AI assistant.",
             greetingPrompt: data.greetingPrompt || "",
             voice: data.voice || "coral",
+            widgetTitle: data.widgetTitle || "Voice Assistant",
+            widgetIconUrl: data.widgetIconUrl || "",
+            theme: data.theme || "light",
           });
         }
       } catch (e) {
@@ -639,7 +669,10 @@ export default function VoicePopup({
 
       {/* Popup */}
       <div
-        className="fixed z-50 w-full max-w-[500px] h-[80px] overflow-hidden rounded-3xl shadow-2xl bg-background"
+        className={cn(
+          "fixed z-50 w-full max-w-[500px] h-[80px] overflow-hidden rounded-3xl shadow-2xl transition-all duration-300",
+          config.theme === "dark" ? "bg-[#1f1f1f]" : "bg-background"
+        )}
         style={{
           animation: isClosing
             ? "slideOutPopup 0.4s cubic-bezier(0.16, 1, 0.3, 1)"
@@ -650,18 +683,34 @@ export default function VoicePopup({
         <div className="flex items-center gap-6 p-2">
           {/* Left: Mic Icon Circle */}
           <div className="flex-shrink-0">
-            <TalkingLogo rms={rms} color={config.primaryColor} />
+            <TalkingLogo
+              rms={rms}
+              color={config.primaryColor}
+              iconUrl={config.widgetIconUrl}
+            />
           </div>
 
           {/* Right: Text + Button */}
           <div className="flex-1 flex items-center justify-between gap-4">
-            <div className="flex-1">
-              <p className="text-sm font-medium text-foreground">
+            <div className="flex-1 min-w-0">
+              <p
+                className={cn(
+                  "text-sm font-medium truncate transition-colors duration-300",
+                  config.theme === "dark" ? "text-white" : "text-foreground"
+                )}
+              >
                 {isConnected && sessionReady
                   ? "Listening..."
-                  : "Voice Assistant"}
+                  : config.widgetTitle}
               </p>
-              <p className="text-xs text-muted-foreground mt-0.5">
+              <p
+                className={cn(
+                  "text-xs truncate transition-colors duration-300",
+                  config.theme === "dark"
+                    ? "text-gray-400"
+                    : "text-muted-foreground"
+                )}
+              >
                 {isConnected ? "Speak to interact" : "Start a conversation"}
               </p>
             </div>
@@ -669,13 +718,19 @@ export default function VoicePopup({
             {/* Action Button */}
             <Button
               onClick={isConnected ? stop : start}
-              className={`rounded-full px-6 py-6 text-base font-medium ${
-                isConnected
-                  ? "bg-destructive hover:bg-destructive/90"
+              className={cn(
+                "rounded-full px-6 py-6 text-base font-medium transition-all hover:scale-105 active:scale-95 disabled:opacity-50",
+                config.theme === "dark" && !isConnected
+                  ? "bg-white text-black hover:bg-white/90"
+                  : isConnected
+                  ? "bg-destructive hover:bg-destructive/90 text-white"
                   : "hover:opacity-90 text-white"
-              }`}
+              )}
               style={{
-                backgroundColor: isConnected ? undefined : config.primaryColor,
+                backgroundColor:
+                  isConnected || (config.theme === "dark" && !isConnected)
+                    ? undefined
+                    : config.primaryColor,
               }}
             >
               {isConnected ? "Stop" : "Start"}
@@ -687,7 +742,12 @@ export default function VoicePopup({
             variant="ghost"
             size="icon"
             onClick={handleClose}
-            className="h-8 w-8 rounded-full hover:bg-muted flex-shrink-0"
+            className={cn(
+              "h-8 w-8 rounded-full flex-shrink-0 transition-colors",
+              config.theme === "dark"
+                ? "text-gray-400 hover:bg-white/10 hover:text-white"
+                : "hover:bg-muted"
+            )}
           >
             <X className="h-4 w-4" />
           </Button>
