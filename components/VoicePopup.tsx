@@ -102,10 +102,12 @@ function useAudioRMS(stream?: MediaStream | null) {
 function TalkingLogo({
   rms,
   color,
+  theme,
   iconUrl,
 }: {
   rms: number;
   color: string;
+  theme?: "light" | "dark";
   iconUrl?: string;
 }) {
   const power = Math.min(Math.max((rms - 0.01) * 3.5, 0), 1);
@@ -114,14 +116,18 @@ function TalkingLogo({
 
   return (
     <div
-      className="grid place-items-center rounded-full border border-border overflow-hidden"
+      className={cn(
+        "grid place-items-center rounded-full border overflow-hidden transition-colors duration-300",
+        theme === "dark" ? "border-white/10" : "border-border"
+      )}
       style={{
         width: 60,
         height: 60,
         transform: `scale(${scale})`,
-        transition: "transform 60ms linear",
+        transition: "transform 60ms linear, border-color 300ms ease",
         boxShadow: `0 0 ${glow}px ${color}66`, // 66 = 40% opacity
-        backgroundColor: `${color}33`, // 33 = 20% opacity
+        backgroundColor:
+          theme === "dark" ? "rgba(255,255,255,0.03)" : `${color}33`,
       }}
       aria-label="Speaking indicator"
     >
@@ -129,10 +135,15 @@ function TalkingLogo({
         <img
           src={iconUrl}
           alt="Project Icon"
-          className="w-full h-full object-cover"
+          className="w-full h-full object-cover bg-transparent"
         />
       ) : (
-        <Mic className="h-6 w-6" style={{ color: color }} />
+        <Mic
+          className="h-6 w-6 transition-colors duration-300"
+          style={{
+            color: theme === "dark" ? "#ffffff" : color,
+          }}
+        />
       )}
     </div>
   );
@@ -670,8 +681,10 @@ export default function VoicePopup({
       {/* Popup */}
       <div
         className={cn(
-          "fixed z-50 w-full max-w-[500px] h-[80px] overflow-hidden rounded-3xl shadow-2xl transition-all duration-300",
-          config.theme === "dark" ? "bg-[#1f1f1f]" : "bg-background"
+          "fixed z-50 w-full max-w-[500px] h-[80px] overflow-hidden rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.4)] transition-all duration-300",
+          config.theme === "dark"
+            ? "bg-[#1f1f1f] border border-white/5"
+            : "bg-background border border-border"
         )}
         style={{
           animation: isClosing
@@ -686,6 +699,7 @@ export default function VoicePopup({
             <TalkingLogo
               rms={rms}
               color={config.primaryColor}
+              theme={config.theme}
               iconUrl={config.widgetIconUrl}
             />
           </div>
@@ -707,7 +721,7 @@ export default function VoicePopup({
                 className={cn(
                   "text-xs truncate transition-colors duration-300",
                   config.theme === "dark"
-                    ? "text-gray-400"
+                    ? "text-gray-300"
                     : "text-muted-foreground"
                 )}
               >

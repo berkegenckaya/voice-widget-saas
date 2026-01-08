@@ -66,7 +66,7 @@ function WidgetContent() {
         style={{
           width: "100vw",
           height: "100vh",
-          background: "transparent",
+          background: "black",
           pointerEvents: "none",
           position: "relative",
         }}
@@ -80,7 +80,7 @@ function WidgetContent() {
           />
 
           {!isOpen && (
-            <div className="w-full h-full flex items-center justify-center">
+            <div className="w-full h-full bg-black flex items-center justify-center">
               <button
                 onClick={() => setIsOpen(true)}
                 className="w-14 h-14 border border-black rounded-full shadow-lg hover:shadow-xl transition-all duration-300 flex items-center justify-center group"
