@@ -141,12 +141,7 @@ function TalkingLogo({
         <Mic
           className="h-6 w-6 transition-colors duration-300"
           style={{
-            color:
-              theme === "dark"
-                ? color === "#000000" || color === "#1f1f1f"
-                  ? "#ffffff"
-                  : color
-                : color,
+            color: theme === "dark" ? "#ffffff" : color,
           }}
         />
       )}
