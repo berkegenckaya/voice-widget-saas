@@ -310,6 +310,19 @@ export default function VoicePopup({
     }
   }, [isOpen]);
 
+  // 10-minute conversation limit
+  useEffect(() => {
+    if (isConnected) {
+      const MAX_DURATION = 10 * 60 * 1000; // 10 minutes
+      const timer = setTimeout(() => {
+        console.log("[VoicePopup] 10-minute limit reached, stopping session.");
+        stop();
+      }, MAX_DURATION);
+
+      return () => clearTimeout(timer);
+    }
+  }, [isConnected]);
+
   const { rms, hasAudioTrack, ctxState, resume } =
     useAudioRMS(remoteAudioStream);
 
