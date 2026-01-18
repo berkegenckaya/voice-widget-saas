@@ -33,8 +33,9 @@ function useAudioRMS(stream?: MediaStream | null) {
       }
 
       if (!ctxRef.current) {
-        ctxRef.current = new (window.AudioContext ||
-          (window as any).webkitAudioContext)();
+        ctxRef.current = new (
+          window.AudioContext || (window as any).webkitAudioContext
+        )();
       }
       const ctx = ctxRef.current;
 
@@ -54,7 +55,7 @@ function useAudioRMS(stream?: MediaStream | null) {
 
       analyserRef.current = analyser;
       dataRef.current = new Uint8Array(
-        new ArrayBuffer(analyser.frequencyBinCount)
+        new ArrayBuffer(analyser.frequencyBinCount),
       );
 
       const tick = () => {
@@ -118,7 +119,7 @@ function TalkingLogo({
     <div
       className={cn(
         "grid place-items-center rounded-full border overflow-hidden transition-colors duration-300",
-        theme === "dark" ? "border-white/10" : "border-border"
+        theme === "dark" ? "border-white/10" : "border-border",
       )}
       style={{
         width: 60,
@@ -300,7 +301,7 @@ export default function VoicePopup({
     () =>
       process.env.NEXT_PUBLIC_REALTIME_MODEL ||
       "gpt-4o-mini-realtime-preview-2024-12-17",
-    []
+    [],
   );
 
   // Cleanup on unmount or close
@@ -430,8 +431,9 @@ export default function VoicePopup({
       log("mic: attached");
 
       // Setup mixed recording
-      const audioContext = new (window.AudioContext ||
-        (window as any).webkitAudioContext)();
+      const audioContext = new (
+        window.AudioContext || (window as any).webkitAudioContext
+      )();
       const dest = audioContext.createMediaStreamDestination();
       streamDestRef.current = dest;
 
@@ -440,6 +442,7 @@ export default function VoicePopup({
 
       const recorder = new MediaRecorder(dest.stream, {
         mimeType: "audio/webm",
+        audioBitsPerSecond: 48000,
       });
       recorderRef.current = recorder;
       chunksRef.current = [];
@@ -567,7 +570,7 @@ export default function VoicePopup({
           headers: { "Content-Type": "application/sdp" },
           body: localSDP,
           signal: controller.signal,
-        }
+        },
       ).catch((e) => {
         throw new Error("fetch failed: " + (e?.message ?? String(e)));
       });
@@ -606,10 +609,16 @@ export default function VoicePopup({
     // Stop recording and collect audio
     let audioBlob: Blob | null = null;
     if (recorderRef.current && recorderRef.current.state !== "inactive") {
+      const waitForBlob = new Promise<Blob>((resolve) => {
+        const recorder = recorderRef.current!;
+        recorder.ondataavailable = (e) => {
+          if (e.data.size > 0) chunksRef.current.push(e.data);
+          resolve(new Blob(chunksRef.current, { type: "audio/webm" }));
+        };
+      });
+
       recorderRef.current.stop();
-      // Wait a tiny bit for the final dataavailable event
-      await new Promise((r) => setTimeout(r, 200));
-      audioBlob = new Blob(chunksRef.current, { type: "audio/webm" });
+      audioBlob = await waitForBlob;
       log(`recording: stopped, size=${audioBlob.size}`);
     }
 
@@ -697,7 +706,7 @@ export default function VoicePopup({
           "fixed z-50 w-full max-w-[500px] h-[80px] overflow-hidden rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.4)] transition-all duration-300",
           config.theme === "dark"
             ? "bg-[#1f1f1f] border border-white/5"
-            : "bg-background border border-border"
+            : "bg-background border border-border",
         )}
         style={{
           animation: isClosing
@@ -723,7 +732,7 @@ export default function VoicePopup({
               <p
                 className={cn(
                   "text-sm font-medium truncate transition-colors duration-300",
-                  config.theme === "dark" ? "text-white" : "text-foreground"
+                  config.theme === "dark" ? "text-white" : "text-foreground",
                 )}
               >
                 {isConnected && sessionReady
@@ -735,7 +744,7 @@ export default function VoicePopup({
                   "text-xs truncate transition-colors duration-300",
                   config.theme === "dark"
                     ? "text-gray-300"
-                    : "text-muted-foreground"
+                    : "text-muted-foreground",
                 )}
               >
                 {isConnected ? "Speak to interact" : "Start a conversation"}
@@ -750,8 +759,8 @@ export default function VoicePopup({
                 config.theme === "dark" && !isConnected
                   ? "bg-white text-black hover:bg-white/90"
                   : isConnected
-                  ? "bg-destructive hover:bg-destructive/90 text-white"
-                  : "hover:opacity-90 text-white"
+                    ? "bg-destructive hover:bg-destructive/90 text-white"
+                    : "hover:opacity-90 text-white",
               )}
               style={{
                 backgroundColor:
@@ -773,7 +782,7 @@ export default function VoicePopup({
               "h-8 w-8 rounded-full flex-shrink-0 transition-colors",
               config.theme === "dark"
                 ? "text-gray-400 hover:bg-white/10 hover:text-white"
-                : "hover:bg-muted"
+                : "hover:bg-muted",
             )}
           >
             <X className="h-4 w-4" />
