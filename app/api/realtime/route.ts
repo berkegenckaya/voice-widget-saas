@@ -36,6 +36,7 @@ export async function POST(req: NextRequest) {
 
   // Determine which OpenAI API key to use
   const openaiKey = customer.openai_api_key || process.env.OPENAI_API_KEY;
+  console.log("openaiKey", openaiKey);
 
   if (!openaiKey) {
     return new Response("OpenAI API Key not configured", { status: 500 });
