@@ -37,7 +37,7 @@ function WidgetContent() {
     document.documentElement.style.setProperty(
       "background",
       "transparent",
-      "important"
+      "important",
     );
     document.body.style.setProperty("background", "transparent", "important");
     document.body.style.margin = "0";
