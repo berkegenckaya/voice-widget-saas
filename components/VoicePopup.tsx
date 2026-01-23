@@ -154,9 +154,9 @@ const BASE_SYSTEM_PROMPT = `
 You are a real-time multilingual voice assistant.
 
 ### Conversation Language Policy
-1) Your VERY FIRST assistant message MUST be in English. After the first greeting message, you MUST stop and wait for the user to speak.
+1) Your VERY FIRST assistant message is the greeting. After the greeting message, you MUST stop and wait for the user to speak.
 
-2) Maintain an internal session variable called current_language. Initialize current_language = English after the greeting.
+2) Maintain an internal session variable called current_language. Initialize current_language based on the greeting's language.
 
 3) On EVERY user message, update current_language using this priority:
    A) Explicit language request (highest priority): If the user asks to switch languages (e.g., "Switch to Russian", "Rusçaya geçelim"), switch immediately even if requested in a different language.
@@ -225,6 +225,8 @@ export default function VoicePopup({
   const [subtitle, setSubtitle] = useState<string>("");
   const [isClosing, setIsClosing] = useState(false);
   const [isValid, setIsValid] = useState<boolean | null>(null);
+  const [isInputMuted, setIsInputMuted] = useState(false);
+  const graceTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Stats tracking
   const sessionIdRef = useRef<string | null>(null);
@@ -240,6 +242,7 @@ export default function VoicePopup({
   const transcriptRef = useRef<
     { role: "user" | "assistant"; content: string }[]
   >([]);
+  const greetingSentRef = useRef(false);
 
   // Recording refs
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -380,6 +383,7 @@ export default function VoicePopup({
       setDcOpen(false);
       setSessionReady(false);
       setSubtitle("");
+      greetingSentRef.current = false;
 
       const pc = new RTCPeerConnection({
         iceServers: [{ urls: ["stun:stun.l.google.com:19302"] }],
@@ -427,8 +431,23 @@ export default function VoicePopup({
           autoGainControl: true,
         },
       });
-      mic.getTracks().forEach((t) => pc.addTrack(t, mic));
-      log("mic: attached");
+
+      // Initially mute mic for the first 5 seconds (grace period)
+      setIsInputMuted(true);
+      mic.getTracks().forEach((t) => {
+        t.enabled = false;
+        pc.addTrack(t, mic);
+      });
+
+      graceTimeoutRef.current = setTimeout(() => {
+        mic.getTracks().forEach((t) => {
+          t.enabled = true;
+        });
+        setIsInputMuted(false);
+        log("Mic unmuted after grace period");
+      }, 5000);
+
+      log("mic: attached (initially muted for 5s)");
 
       // Setup mixed recording
       const audioContext = new (
@@ -469,24 +488,7 @@ export default function VoicePopup({
           },
         });
 
-        // Trigger initial greeting logic following Rule 1
-        setTimeout(() => {
-          const greetingExample =
-            config.greetingPrompt || "Hello! How can I help you today?";
-          safeSend({
-            type: "response.create",
-            response: {
-              modalities: ["audio", "text"],
-              instructions: `Greet the user politely in English. You MUST use the following examples as your exact greeting or follow their style very closely. AFTER YOU GREET THE USER, YOU MUST STOP AND WAIT FOR THE USER TO SPEAK. DO NOT GENERATE ANY FOLLOW-UP QUESTIONS OR ADDITIONAL DIALOGUE UNTIL THE USER RESPONDS. ${
-                config.greetingPrompt
-                  ? `Example (English): "${config.greetingPrompt}"`
-                  : "Example (English): 'Hello! How can I help you today?'"
-              }`,
-            },
-          });
-        }, 500);
-
-        log("sent: session.update & greeting");
+        log("sent: session.update");
       };
       dc.onmessage = (e) => {
         const s = e.data?.toString?.() ?? "";
@@ -499,7 +501,30 @@ export default function VoicePopup({
           msg?.type === "session.updated"
         ) {
           setSessionReady(true);
-          log("session ready");
+          log(`session ready (${msg.type})`);
+
+          // Trigger greeting only after session.updated to ensure instructions are applied
+          if (msg.type === "session.updated" && !greetingSentRef.current) {
+            greetingSentRef.current = true;
+            const greetingPrompt =
+              config.greetingPrompt || "Hello! How can I help you today?";
+
+            safeSend({
+              type: "response.create",
+              response: {
+                modalities: ["audio", "text"],
+                instructions: `Greet the user politely. You MUST use the following example as your exact greeting or follow its style very closely. 
+                
+                IMPORTANT: 
+                1. If the example is in a specific language, use THAT language.
+                2. AFTER YOU GREET THE USER, YOU MUST STOP AND WAIT FOR THE USER TO SPEAK. 
+                3. DO NOT GENERATE ANY FOLLOW-UP QUESTIONS OR ADDITIONAL DIALOGUE UNTIL THE USER RESPONDS.
+                
+                GREETING EXAMPLE: "${greetingPrompt}"`,
+              },
+            });
+            log("sent: initial greeting response.create");
+          }
         }
         if (msg?.type === "response.output_text.delta" && msg?.delta) {
           setSubtitle((prev) => (prev + msg.delta).slice(-600));
@@ -605,6 +630,11 @@ export default function VoicePopup({
     setSessionReady(false);
     setRemoteAudioStream(null);
     setSubtitle("");
+    setIsInputMuted(false);
+    if (graceTimeoutRef.current) {
+      clearTimeout(graceTimeoutRef.current);
+      graceTimeoutRef.current = null;
+    }
 
     // Stop recording and collect audio
     let audioBlob: Blob | null = null;
@@ -736,7 +766,9 @@ export default function VoicePopup({
                 )}
               >
                 {isConnected && sessionReady
-                  ? "Listening..."
+                  ? isInputMuted
+                    ? "Assistant is greeting..."
+                    : "Listening..."
                   : config.widgetTitle}
               </p>
               <p
@@ -747,7 +779,11 @@ export default function VoicePopup({
                     : "text-muted-foreground",
                 )}
               >
-                {isConnected ? "Speak to interact" : "Start a conversation"}
+                {isConnected
+                  ? isInputMuted
+                    ? "Please wait a moment"
+                    : "Speak to interact"
+                  : "Start a conversation"}
               </p>
             </div>
 
