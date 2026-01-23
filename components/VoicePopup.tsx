@@ -33,8 +33,9 @@ function useAudioRMS(stream?: MediaStream | null) {
       }
 
       if (!ctxRef.current) {
-        ctxRef.current = new (window.AudioContext ||
-          (window as any).webkitAudioContext)();
+        ctxRef.current = new (
+          window.AudioContext || (window as any).webkitAudioContext
+        )();
       }
       const ctx = ctxRef.current;
 
@@ -54,7 +55,7 @@ function useAudioRMS(stream?: MediaStream | null) {
 
       analyserRef.current = analyser;
       dataRef.current = new Uint8Array(
-        new ArrayBuffer(analyser.frequencyBinCount)
+        new ArrayBuffer(analyser.frequencyBinCount),
       );
 
       const tick = () => {
@@ -118,7 +119,7 @@ function TalkingLogo({
     <div
       className={cn(
         "grid place-items-center rounded-full border overflow-hidden transition-colors duration-300",
-        theme === "dark" ? "border-white/10" : "border-border"
+        theme === "dark" ? "border-white/10" : "border-border",
       )}
       style={{
         width: 60,
@@ -153,9 +154,9 @@ const BASE_SYSTEM_PROMPT = `
 You are a real-time multilingual voice assistant.
 
 ### Conversation Language Policy
-1) Your VERY FIRST assistant message MUST be in English. After the first greeting message, you MUST stop and wait for the user to speak.
+1) Your VERY FIRST assistant message is the greeting. After the greeting message, you MUST stop and wait for the user to speak.
 
-2) Maintain an internal session variable called current_language. Initialize current_language = English after the greeting.
+2) Maintain an internal session variable called current_language. Initialize current_language based on the greeting's language.
 
 3) On EVERY user message, update current_language using this priority:
    A) Explicit language request (highest priority): If the user asks to switch languages (e.g., "Switch to Russian", "Rusçaya geçelim"), switch immediately even if requested in a different language.
@@ -224,6 +225,8 @@ export default function VoicePopup({
   const [subtitle, setSubtitle] = useState<string>("");
   const [isClosing, setIsClosing] = useState(false);
   const [isValid, setIsValid] = useState<boolean | null>(null);
+  const [isInputMuted, setIsInputMuted] = useState(false);
+  const graceTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Stats tracking
   const sessionIdRef = useRef<string | null>(null);
@@ -239,6 +242,7 @@ export default function VoicePopup({
   const transcriptRef = useRef<
     { role: "user" | "assistant"; content: string }[]
   >([]);
+  const greetingSentRef = useRef(false);
 
   // Recording refs
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -300,7 +304,7 @@ export default function VoicePopup({
     () =>
       process.env.NEXT_PUBLIC_REALTIME_MODEL ||
       "gpt-4o-mini-realtime-preview-2024-12-17",
-    []
+    [],
   );
 
   // Cleanup on unmount or close
@@ -309,6 +313,19 @@ export default function VoicePopup({
       stop();
     }
   }, [isOpen]);
+
+  // 10-minute conversation limit
+  useEffect(() => {
+    if (isConnected) {
+      const MAX_DURATION = 10 * 60 * 1000; // 10 minutes
+      const timer = setTimeout(() => {
+        console.log("[VoicePopup] 10-minute limit reached, stopping session.");
+        stop();
+      }, MAX_DURATION);
+
+      return () => clearTimeout(timer);
+    }
+  }, [isConnected]);
 
   const { rms, hasAudioTrack, ctxState, resume } =
     useAudioRMS(remoteAudioStream);
@@ -366,6 +383,7 @@ export default function VoicePopup({
       setDcOpen(false);
       setSessionReady(false);
       setSubtitle("");
+      greetingSentRef.current = false;
 
       const pc = new RTCPeerConnection({
         iceServers: [{ urls: ["stun:stun.l.google.com:19302"] }],
@@ -413,12 +431,28 @@ export default function VoicePopup({
           autoGainControl: true,
         },
       });
-      mic.getTracks().forEach((t) => pc.addTrack(t, mic));
-      log("mic: attached");
+
+      // Initially mute mic for the first 5 seconds (grace period)
+      setIsInputMuted(true);
+      mic.getTracks().forEach((t) => {
+        t.enabled = false;
+        pc.addTrack(t, mic);
+      });
+
+      graceTimeoutRef.current = setTimeout(() => {
+        mic.getTracks().forEach((t) => {
+          t.enabled = true;
+        });
+        setIsInputMuted(false);
+        log("Mic unmuted after grace period");
+      }, 5000);
+
+      log("mic: attached (initially muted for 5s)");
 
       // Setup mixed recording
-      const audioContext = new (window.AudioContext ||
-        (window as any).webkitAudioContext)();
+      const audioContext = new (
+        window.AudioContext || (window as any).webkitAudioContext
+      )();
       const dest = audioContext.createMediaStreamDestination();
       streamDestRef.current = dest;
 
@@ -427,6 +461,7 @@ export default function VoicePopup({
 
       const recorder = new MediaRecorder(dest.stream, {
         mimeType: "audio/webm",
+        audioBitsPerSecond: 48000,
       });
       recorderRef.current = recorder;
       chunksRef.current = [];
@@ -453,24 +488,7 @@ export default function VoicePopup({
           },
         });
 
-        // Trigger initial greeting logic following Rule 1
-        setTimeout(() => {
-          const greetingExample =
-            config.greetingPrompt || "Hello! How can I help you today?";
-          safeSend({
-            type: "response.create",
-            response: {
-              modalities: ["audio", "text"],
-              instructions: `Greet the user politely in English. You MUST use the following examples as your exact greeting or follow their style very closely. AFTER YOU GREET THE USER, YOU MUST STOP AND WAIT FOR THE USER TO SPEAK. DO NOT GENERATE ANY FOLLOW-UP QUESTIONS OR ADDITIONAL DIALOGUE UNTIL THE USER RESPONDS. ${
-                config.greetingPrompt
-                  ? `Example (English): "${config.greetingPrompt}"`
-                  : "Example (English): 'Hello! How can I help you today?'"
-              }`,
-            },
-          });
-        }, 500);
-
-        log("sent: session.update & greeting");
+        log("sent: session.update");
       };
       dc.onmessage = (e) => {
         const s = e.data?.toString?.() ?? "";
@@ -483,7 +501,30 @@ export default function VoicePopup({
           msg?.type === "session.updated"
         ) {
           setSessionReady(true);
-          log("session ready");
+          log(`session ready (${msg.type})`);
+
+          // Trigger greeting only after session.updated to ensure instructions are applied
+          if (msg.type === "session.updated" && !greetingSentRef.current) {
+            greetingSentRef.current = true;
+            const greetingPrompt =
+              config.greetingPrompt || "Hello! How can I help you today?";
+
+            safeSend({
+              type: "response.create",
+              response: {
+                modalities: ["audio", "text"],
+                instructions: `Greet the user politely. You MUST use the following example as your exact greeting or follow its style very closely. 
+                
+                IMPORTANT: 
+                1. If the example is in a specific language, use THAT language.
+                2. AFTER YOU GREET THE USER, YOU MUST STOP AND WAIT FOR THE USER TO SPEAK. 
+                3. DO NOT GENERATE ANY FOLLOW-UP QUESTIONS OR ADDITIONAL DIALOGUE UNTIL THE USER RESPONDS.
+                
+                GREETING EXAMPLE: "${greetingPrompt}"`,
+              },
+            });
+            log("sent: initial greeting response.create");
+          }
         }
         if (msg?.type === "response.output_text.delta" && msg?.delta) {
           setSubtitle((prev) => (prev + msg.delta).slice(-600));
@@ -554,7 +595,7 @@ export default function VoicePopup({
           headers: { "Content-Type": "application/sdp" },
           body: localSDP,
           signal: controller.signal,
-        }
+        },
       ).catch((e) => {
         throw new Error("fetch failed: " + (e?.message ?? String(e)));
       });
@@ -589,14 +630,25 @@ export default function VoicePopup({
     setSessionReady(false);
     setRemoteAudioStream(null);
     setSubtitle("");
+    setIsInputMuted(false);
+    if (graceTimeoutRef.current) {
+      clearTimeout(graceTimeoutRef.current);
+      graceTimeoutRef.current = null;
+    }
 
     // Stop recording and collect audio
     let audioBlob: Blob | null = null;
     if (recorderRef.current && recorderRef.current.state !== "inactive") {
+      const waitForBlob = new Promise<Blob>((resolve) => {
+        const recorder = recorderRef.current!;
+        recorder.ondataavailable = (e) => {
+          if (e.data.size > 0) chunksRef.current.push(e.data);
+          resolve(new Blob(chunksRef.current, { type: "audio/webm" }));
+        };
+      });
+
       recorderRef.current.stop();
-      // Wait a tiny bit for the final dataavailable event
-      await new Promise((r) => setTimeout(r, 200));
-      audioBlob = new Blob(chunksRef.current, { type: "audio/webm" });
+      audioBlob = await waitForBlob;
       log(`recording: stopped, size=${audioBlob.size}`);
     }
 
@@ -684,7 +736,7 @@ export default function VoicePopup({
           "fixed z-50 w-full max-w-[500px] h-[80px] overflow-hidden rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.4)] transition-all duration-300",
           config.theme === "dark"
             ? "bg-[#1f1f1f] border border-white/5"
-            : "bg-background border border-border"
+            : "bg-background border border-border",
         )}
         style={{
           animation: isClosing
@@ -710,11 +762,13 @@ export default function VoicePopup({
               <p
                 className={cn(
                   "text-sm font-medium truncate transition-colors duration-300",
-                  config.theme === "dark" ? "text-white" : "text-foreground"
+                  config.theme === "dark" ? "text-white" : "text-foreground",
                 )}
               >
                 {isConnected && sessionReady
-                  ? "Listening..."
+                  ? isInputMuted
+                    ? "Assistant is greeting..."
+                    : "Listening..."
                   : config.widgetTitle}
               </p>
               <p
@@ -722,10 +776,14 @@ export default function VoicePopup({
                   "text-xs truncate transition-colors duration-300",
                   config.theme === "dark"
                     ? "text-gray-300"
-                    : "text-muted-foreground"
+                    : "text-muted-foreground",
                 )}
               >
-                {isConnected ? "Speak to interact" : "Start a conversation"}
+                {isConnected
+                  ? isInputMuted
+                    ? "Please wait a moment"
+                    : "Speak to interact"
+                  : "Start a conversation"}
               </p>
             </div>
 
@@ -737,8 +795,8 @@ export default function VoicePopup({
                 config.theme === "dark" && !isConnected
                   ? "bg-white text-black hover:bg-white/90"
                   : isConnected
-                  ? "bg-destructive hover:bg-destructive/90 text-white"
-                  : "hover:opacity-90 text-white"
+                    ? "bg-destructive hover:bg-destructive/90 text-white"
+                    : "hover:opacity-90 text-white",
               )}
               style={{
                 backgroundColor:
@@ -760,7 +818,7 @@ export default function VoicePopup({
               "h-8 w-8 rounded-full flex-shrink-0 transition-colors",
               config.theme === "dark"
                 ? "text-gray-400 hover:bg-white/10 hover:text-white"
-                : "hover:bg-muted"
+                : "hover:bg-muted",
             )}
           >
             <X className="h-4 w-4" />
