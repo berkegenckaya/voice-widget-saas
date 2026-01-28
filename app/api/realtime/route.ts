@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
   // Ideally use RPC for atomic increment, but read-update is fine for low volume.
   const { data: customer, error: authError } = await supabase
     .from("customers")
-    .select("id, usage_count, plan, openai_api_key")
+    .select("id, usage_count, plan, openai_api_key, model")
     .eq("api_key", apiKey)
     .single();
 
@@ -37,6 +37,16 @@ export async function POST(req: NextRequest) {
   // Determine which OpenAI API key to use
   const openaiKey = customer.openai_api_key || process.env.OPENAI_API_KEY;
   console.log("openaiKey", openaiKey);
+  console.log("Customer configuration:", {
+    id: customer.id,
+    modelFromDB: customer.model,
+    defaultModel: model,
+    searchParamsModel: searchParams.get("model")
+  });
+
+  // Use model from customer setting or fallback to default
+  const targetModel = customer.model || model;
+  console.log("Using targetModel:", targetModel);
 
   if (!openaiKey) {
     return new Response("OpenAI API Key not configured", { status: 500 });
@@ -62,7 +72,7 @@ export async function POST(req: NextRequest) {
   ]);
 
   const upstream = await fetch(
-    `https://api.openai.com/v1/realtime?model=${encodeURIComponent(model)}`,
+    `https://api.openai.com/v1/realtime?model=${encodeURIComponent(targetModel)}`,
     {
       method: "POST",
       headers: {
