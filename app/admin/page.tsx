@@ -39,6 +39,7 @@ interface Customer {
   widget_title: string;
   widget_icon_url: string;
   model?: string;
+  openai_api_key?: string;
 }
 
 export default function AdminDashboard() {
@@ -55,6 +56,7 @@ export default function AdminDashboard() {
     widget_title: "",
     widget_icon_url: "",
     model: "gpt-4o-mini-realtime-preview-2024-12-17",
+    openai_key: "",
   });
   const [isCreating, setIsCreating] = useState(false);
   const [newForm, setNewForm] = useState({
@@ -68,6 +70,7 @@ export default function AdminDashboard() {
     widget_title: "Voice Assistant",
     widget_icon_url: "",
     model: "gpt-4o-mini-realtime-preview-2024-12-17",
+    openai_key: "",
   });
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -119,6 +122,7 @@ export default function AdminDashboard() {
           widget_title: "Voice Assistant",
           widget_icon_url: "",
           model: "gpt-4o-mini-realtime-preview-2024-12-17",
+          openai_key: "",
         });
         fetchCustomers();
       }
@@ -172,6 +176,7 @@ export default function AdminDashboard() {
       widget_title: customer.widget_title || "Voice Assistant",
       widget_icon_url: customer.widget_icon_url || "",
       model: customer.model || "gpt-4o-mini-realtime-preview-2024-12-17",
+      openai_key: customer.openai_api_key || "",
     });
   };
 
@@ -344,8 +349,8 @@ export default function AdminDashboard() {
         {/* Create Form Modal Overlay */}
         {isCreating && (
           <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-in fade-in duration-200">
-            <div className="bg-card border border-border rounded-2xl p-6 w-full max-w-lg shadow-2xl animate-in zoom-in-95 duration-200">
-              <div className="flex justify-between items-center mb-6">
+            <div className="bg-card border border-border rounded-2xl p-6 w-full max-w-lg shadow-2xl animate-in zoom-in-95 duration-200 max-h-[90vh] flex flex-col">
+              <div className="flex justify-between items-center mb-6 flex-shrink-0">
                 <h2 className="text-xl font-bold">Create New Widget</h2>
                 <Button
                   variant="ghost"
@@ -356,7 +361,10 @@ export default function AdminDashboard() {
                   <X className="w-4 h-4" />
                 </Button>
               </div>
-              <form onSubmit={handleCreate} className="space-y-5">
+              <form
+                onSubmit={handleCreate}
+                className="space-y-5 overflow-y-auto px-1"
+              >
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-muted-foreground">
                     Customer Email
@@ -373,7 +381,7 @@ export default function AdminDashboard() {
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-muted-foreground">
                       Username
@@ -405,7 +413,7 @@ export default function AdminDashboard() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-muted-foreground">
                       Brand Color
@@ -660,7 +668,7 @@ export default function AdminDashboard() {
         )}
 
         {/* Customers Grid */}
-        <div className="grid gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {filteredCustomers.length === 0 ? (
             <div className="text-center py-20 border border-dashed border-border rounded-2xl bg-card/50">
               <div className="bg-muted/50 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -675,24 +683,24 @@ export default function AdminDashboard() {
             filteredCustomers.map((customer) => (
               <div
                 key={customer.id}
-                className="group bg-card border border-border/50 hover:border-primary/30 rounded-xl p-6 shadow-sm hover:shadow-md transition-all duration-200"
+                className="group bg-card border border-border/50 hover:border-primary/30 rounded-xl p-4 sm:p-6 shadow-sm hover:shadow-md transition-all duration-200"
               >
-                <div className="flex flex-col md:flex-row gap-6 items-start">
+                <div className="flex flex-col gap-6 items-start">
                   <div className="flex-1 w-full space-y-4">
                     {/* Header Row */}
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
                         <div
-                          className="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold shadow-sm"
+                          className="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold shadow-sm flex-shrink-0"
                           style={{ backgroundColor: customer.primary_color }}
                         >
                           {customer.email.charAt(0).toUpperCase()}
                         </div>
                         <div>
-                          <h3 className="font-semibold text-lg leading-none mb-1">
+                          <h3 className="font-semibold text-lg leading-none mb-1 break-all">
                             {customer.email}
                           </h3>
-                          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                          <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">
                             <span className="bg-primary/10 text-primary px-1.5 py-0.5 rounded uppercase font-medium">
                               {customer.plan || "free"}
                             </span>
@@ -709,7 +717,9 @@ export default function AdminDashboard() {
                               {customer.voice || "coral"}
                             </span>
                             <span>•</span>
-                            <span>ID: {customer.id.slice(0, 8)}...</span>
+                            <span className="truncate max-w-[100px]">
+                              ID: {customer.id.slice(0, 8)}...
+                            </span>
                             <span>•</span>
                             <span>
                               Created{" "}
@@ -723,7 +733,7 @@ export default function AdminDashboard() {
 
                       {/* Actions for non-editing state */}
                       {editingId !== customer.id && (
-                        <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <div className="flex gap-2 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity self-end sm:self-auto">
                           <Button
                             size="sm"
                             variant="outline"
@@ -753,19 +763,19 @@ export default function AdminDashboard() {
                     </div>
 
                     {/* API Key Section */}
-                    <div className="bg-muted/30 rounded-lg p-3 flex items-center justify-between group/key border border-border/50">
-                      <div className="flex items-center gap-2 overflow-hidden">
-                        <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                    <div className="bg-muted/30 rounded-lg p-3 flex flex-col sm:flex-row items-start sm:items-center justify-between group/key border border-border/50 gap-3 sm:gap-0">
+                      <div className="flex items-center gap-2 overflow-hidden w-full sm:w-auto">
+                        <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider flex-shrink-0">
                           API Key
                         </span>
-                        <code className="text-xs font-mono text-foreground/80 truncate">
+                        <code className="text-xs font-mono text-foreground/80 truncate flex-1 sm:flex-none">
                           {customer.api_key}
                         </code>
                       </div>
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="h-6 px-2 text-xs gap-1.5 hover:bg-background"
+                        className="h-6 px-2 text-xs gap-1.5 hover:bg-background w-full sm:w-auto justify-center sm:justify-start"
                         onClick={() =>
                           copyToClipboard(customer.api_key, customer.id)
                         }
@@ -819,7 +829,7 @@ export default function AdminDashboard() {
                             placeholder="Greeting Example"
                           />
                         </div>
-                        <div className="grid grid-cols-2 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                           <div className="space-y-2">
                             <label className="text-xs font-medium text-muted-foreground uppercase">
                               Username
@@ -877,7 +887,27 @@ export default function AdminDashboard() {
                             </option>
                           </select>
                         </div>
-                        <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <label className="text-xs font-medium text-muted-foreground uppercase">
+                            OpenAI API Key (Optional)
+                          </label>
+                          <input
+                            type="password"
+                            value={editForm.openai_key}
+                            onChange={(e) =>
+                              setEditForm({
+                                ...editForm,
+                                openai_key: e.target.value,
+                              })
+                            }
+                            className="w-full px-3 py-2 rounded-lg bg-background border border-border text-sm focus:ring-2 focus:ring-primary/20 outline-none font-mono"
+                            placeholder="sk-..."
+                          />
+                          <p className="text-[9px] text-muted-foreground">
+                            Leave blank to keep same or use default.
+                          </p>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                           <div className="space-y-2">
                             <label className="text-xs font-medium text-muted-foreground uppercase">
                               Brand Color
