@@ -124,7 +124,7 @@ export default function AnalyticsPage() {
       wb,
       `voice_assistant_analytics_${range}_${
         new Date().toISOString().split("T")[0]
-      }.xlsx`
+      }.xlsx`,
     );
   };
 
@@ -475,7 +475,7 @@ export default function AnalyticsPage() {
                     <audio
                       src={selectedSession.audio_url}
                       controls
-                      className="h-8 w-full  custom-audio-player opacity-80 hover:opacity-100 transition-opacity"
+                      className="h-8 w-full   opacity-80 hover:opacity-100 transition-opacity"
                     />
                   </div>
                 )}
