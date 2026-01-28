@@ -199,6 +199,7 @@ interface VoicePopupProps {
   widgetTitle?: string;
   widgetIconUrl?: string;
   theme?: "light" | "dark";
+  model?: string;
 }
 
 export default function VoicePopup({
@@ -211,12 +212,14 @@ export default function VoicePopup({
   widgetTitle: initialWidgetTitle,
   widgetIconUrl: initialWidgetIconUrl,
   theme: initialTheme = "light",
+  model: initialModel,
 }: VoicePopupProps) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const pcRef = useRef<RTCPeerConnection | null>(null);
   const dcRef = useRef<RTCDataChannel | null>(null);
 
   const [isConnected, setIsConnected] = useState(false);
+  const [isConnecting, setIsConnecting] = useState(false);
   const [dcOpen, setDcOpen] = useState(false);
   const [sessionReady, setSessionReady] = useState(false);
   const [remoteAudioStream, setRemoteAudioStream] =
@@ -264,6 +267,7 @@ export default function VoicePopup({
     widgetTitle: initialWidgetTitle || "Voice Assistant",
     widgetIconUrl: initialWidgetIconUrl || "",
     theme: initialTheme || "light",
+    model: initialModel || "gpt-4o-mini-realtime-preview-2024-12-17",
   });
 
   // Validate API Key on mount and get config
@@ -289,6 +293,7 @@ export default function VoicePopup({
             widgetTitle: data.widgetTitle || "Voice Assistant",
             widgetIconUrl: data.widgetIconUrl || "",
             theme: data.theme || "light",
+            model: data.model || "gpt-4o-mini-realtime-preview-2024-12-17",
           });
         }
       } catch (e) {
@@ -302,9 +307,10 @@ export default function VoicePopup({
 
   const MODEL = useMemo(
     () =>
+      config.model ||
       process.env.NEXT_PUBLIC_REALTIME_MODEL ||
       "gpt-4o-mini-realtime-preview-2024-12-17",
-    [],
+    [config.model],
   );
 
   // Cleanup on unmount or close
@@ -380,6 +386,7 @@ export default function VoicePopup({
 
   async function start() {
     try {
+      setIsConnecting(true);
       setDcOpen(false);
       setSessionReady(false);
       setSubtitle("");
@@ -621,6 +628,8 @@ export default function VoicePopup({
     } catch (e: any) {
       log("start error: " + (e?.message ?? String(e)));
       setIsConnected(false);
+    } finally {
+      setIsConnecting(false);
     }
   }
 
@@ -790,8 +799,9 @@ export default function VoicePopup({
             {/* Action Button */}
             <Button
               onClick={isConnected ? stop : start}
+              disabled={isConnecting}
               className={cn(
-                "rounded-full px-6 py-6 text-base font-medium transition-all hover:scale-105 active:scale-95 disabled:opacity-50",
+                "rounded-full px-6 py-6 text-base font-medium transition-all hover:scale-105 active:scale-95 disabled:opacity-50 disabled:hover:scale-100",
                 config.theme === "dark" && !isConnected
                   ? "bg-white text-black hover:bg-white/90"
                   : isConnected
@@ -805,7 +815,13 @@ export default function VoicePopup({
                     : config.primaryColor,
               }}
             >
-              {isConnected ? "Stop" : "Start"}
+              {isConnecting ? (
+                <Loader2 className="h-5 w-5 animate-spin" />
+              ) : isConnected ? (
+                "Stop"
+              ) : (
+                "Start"
+              )}
             </Button>
           </div>
 

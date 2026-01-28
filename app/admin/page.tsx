@@ -38,6 +38,7 @@ interface Customer {
   voice: string;
   widget_title: string;
   widget_icon_url: string;
+  model?: string;
 }
 
 export default function AdminDashboard() {
@@ -53,6 +54,7 @@ export default function AdminDashboard() {
     voice: "coral",
     widget_title: "",
     widget_icon_url: "",
+    model: "gpt-4o-mini-realtime-preview-2024-12-17",
   });
   const [isCreating, setIsCreating] = useState(false);
   const [newForm, setNewForm] = useState({
@@ -65,6 +67,7 @@ export default function AdminDashboard() {
     voice: "coral",
     widget_title: "Voice Assistant",
     widget_icon_url: "",
+    model: "gpt-4o-mini-realtime-preview-2024-12-17",
   });
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -115,6 +118,7 @@ export default function AdminDashboard() {
           voice: "coral",
           widget_title: "Voice Assistant",
           widget_icon_url: "",
+          model: "gpt-4o-mini-realtime-preview-2024-12-17",
         });
         fetchCustomers();
       }
@@ -142,7 +146,7 @@ export default function AdminDashboard() {
   const handleDelete = async (id: string) => {
     if (
       !confirm(
-        "Are you sure you want to delete this widget? This action cannot be undone."
+        "Are you sure you want to delete this widget? This action cannot be undone.",
       )
     )
       return;
@@ -167,6 +171,7 @@ export default function AdminDashboard() {
       voice: customer.voice || "coral",
       widget_title: customer.widget_title || "Voice Assistant",
       widget_icon_url: customer.widget_icon_url || "",
+      model: customer.model || "gpt-4o-mini-realtime-preview-2024-12-17",
     });
   };
 
@@ -221,7 +226,7 @@ export default function AdminDashboard() {
   const filteredCustomers = customers.filter(
     (c) =>
       c.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      c.id.toLowerCase().includes(searchQuery.toLowerCase())
+      c.id.toLowerCase().includes(searchQuery.toLowerCase()),
   );
 
   if (loading)
@@ -309,8 +314,8 @@ export default function AdminDashboard() {
                 ? Math.round(
                     customers.reduce(
                       (acc, c) => acc + (c.usage_count || 0),
-                      0
-                    ) / customers.length
+                      0,
+                    ) / customers.length,
                   )
                 : 0
             }
@@ -451,6 +456,26 @@ export default function AdminDashboard() {
                       <option value="verse">Verse</option>
                     </select>
                   </div>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-muted-foreground">
+                    Model
+                  </label>
+                  <select
+                    value={newForm.model}
+                    onChange={(e) =>
+                      setNewForm({ ...newForm, model: e.target.value })
+                    }
+                    className="w-full px-4 py-2.5 bg-muted/50 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 appearance-none"
+                  >
+                    <option value="gpt-4o-mini-realtime-preview-2024-12-17">
+                      GPT-4o Mini Realtime (2024-12-17)
+                    </option>
+                    <option value="gpt-realtime-mini-2025-12-15">
+                      GPT Realtime Mini (2025-12-15)
+                    </option>
+                  </select>
                 </div>
 
                 <div className="space-y-2">
@@ -597,7 +622,7 @@ export default function AdminDashboard() {
                     onClick={() =>
                       copyToClipboard(
                         getEmbedCode(selectedCustomerForEmbed.api_key),
-                        "embed-code"
+                        "embed-code",
                       )
                     }
                   >
@@ -689,7 +714,7 @@ export default function AdminDashboard() {
                             <span>
                               Created{" "}
                               {new Date(
-                                customer.created_at
+                                customer.created_at,
                               ).toLocaleDateString()}
                             </span>
                           </div>
@@ -828,6 +853,29 @@ export default function AdminDashboard() {
                               placeholder="Leave blank to keep same"
                             />
                           </div>
+                        </div>
+
+                        <div className="space-y-2">
+                          <label className="text-xs font-medium text-muted-foreground uppercase">
+                            Model
+                          </label>
+                          <select
+                            value={editForm.model}
+                            onChange={(e) =>
+                              setEditForm({
+                                ...editForm,
+                                model: e.target.value,
+                              })
+                            }
+                            className="w-full h-9 px-3 rounded-lg bg-background border border-border text-xs focus:ring-2 focus:ring-primary/20 outline-none appearance-none"
+                          >
+                            <option value="gpt-4o-mini-realtime-preview-2024-12-17">
+                              GPT-4o Mini Realtime (2024-12-17)
+                            </option>
+                            <option value="gpt-realtime-mini-2025-12-15">
+                              GPT Realtime Mini (2025-12-15)
+                            </option>
+                          </select>
                         </div>
                         <div className="grid grid-cols-2 gap-4">
                           <div className="space-y-2">
