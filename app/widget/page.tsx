@@ -102,7 +102,7 @@ function WidgetContent() {
           />
 
           {!isOpen && (
-            <div className="fixed bottom-2 right-2 flex items-center justify-center">
+            <div className="w-full h-full bg-transparent flex items-center justify-center">
               <button
                 onClick={() => setIsOpen(true)}
                 className="w-14 h-14 border border-black/10 rounded-full shadow-lg hover:shadow-xl transition-all duration-300 flex items-center justify-center group"
