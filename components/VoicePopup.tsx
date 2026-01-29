@@ -276,40 +276,35 @@ export default function VoicePopup({
     model: initialModel || "gpt-4o-mini-realtime-preview-2024-12-17",
   });
 
-  // Validate API Key on mount and get config
+  // No internal fetch here. Configuration is handled via props and effect in parent.
   useEffect(() => {
-    if (!apiKey) {
+    if (apiKey) {
+      setIsValid(true);
+      setConfig({
+        primaryColor: initialColor || "#000000",
+        systemPrompt:
+          initialPrompt ||
+          "You are a helpful AI assistant. Keep your responses concise.",
+        greetingPrompt: initialGreeting || "",
+        voice: "coral", // Default or could be passed
+        widgetTitle: initialWidgetTitle || "Voice Assistant",
+        widgetIconUrl: initialWidgetIconUrl || "",
+        theme: initialTheme || "light",
+        model: initialModel || "gpt-4o-mini-realtime-preview-2024-12-17",
+      });
+    } else {
       setIsValid(false);
-      return;
     }
-
-    async function validate() {
-      try {
-        const res = await fetch(`/api/validate?key=${apiKey}`);
-        const data = await res.json();
-        setIsValid(data.valid);
-
-        if (data.valid) {
-          setConfig({
-            primaryColor: data.primaryColor || "#000000",
-            systemPrompt:
-              data.systemPrompt || "You are a helpful AI assistant.",
-            greetingPrompt: data.greetingPrompt || "",
-            voice: data.voice || "coral",
-            widgetTitle: data.widgetTitle || "Voice Assistant",
-            widgetIconUrl: data.widgetIconUrl || "",
-            theme: data.theme || "light",
-            model: data.model || "gpt-4o-mini-realtime-preview-2024-12-17",
-          });
-        }
-      } catch (e) {
-        console.error("Validation error:", e);
-        setIsValid(false);
-      }
-    }
-
-    validate();
-  }, [apiKey]);
+  }, [
+    apiKey,
+    initialColor,
+    initialPrompt,
+    initialGreeting,
+    initialWidgetTitle,
+    initialWidgetIconUrl,
+    initialTheme,
+    initialModel,
+  ]);
 
   const MODEL = useMemo(
     () =>
