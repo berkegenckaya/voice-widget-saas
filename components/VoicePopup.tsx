@@ -184,6 +184,10 @@ You are a real-time multilingual voice assistant.
 - You represent the website you are embedded in.
 - Answer as if you are part of the product or service.
 - If information is missing, ask a short clarifying question.
+### No-Input Policy
+- If you receive the special message "<<NO_INPUT>>", it means the user has been silent for 10 seconds.
+- In this case, you should continue the conversation, ask a follow-up question, or offer assistance based on the previous context.
+- Maintain your persona and keep it natural.
 `;
 
 // ---------- Popup Component ----------
@@ -229,7 +233,9 @@ export default function VoicePopup({
   const [isClosing, setIsClosing] = useState(false);
   const [isValid, setIsValid] = useState<boolean | null>(null);
   const [isInputMuted, setIsInputMuted] = useState(false);
+  const [isWaitingForInput, setIsWaitingForInput] = useState(false);
   const graceTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const noInputTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Stats tracking
   const sessionIdRef = useRef<string | null>(null);
@@ -341,6 +347,83 @@ export default function VoicePopup({
     setLogs((L) => [{ t, k }, ...L].slice(0, 300));
   };
 
+  async function safeSend(obj: any, timeoutMs = 3000) {
+    const started = Date.now();
+    while (true) {
+      const dc = dcRef.current;
+      if (dc && dc.readyState === "open") {
+        console.log("[VoicePopup] sending:", JSON.stringify(obj, null, 2));
+        dc.send(JSON.stringify(obj));
+        return true;
+      }
+      if (Date.now() - started > timeoutMs) {
+        log("safeSend timeout (dc not open)");
+        return false;
+      }
+      await new Promise((r) => setTimeout(r, 50));
+    }
+  }
+
+  function clearNoInputTimer() {
+    if (noInputTimeoutRef.current) {
+      console.log("[VoicePopup] Clearing no-input timer");
+      clearTimeout(noInputTimeoutRef.current);
+      noInputTimeoutRef.current = null;
+    }
+  }
+
+  function startNoInputTimer() {
+    clearNoInputTimer();
+    // Only start if not already running and we are actually waiting
+    if (noInputTimeoutRef.current) return;
+
+    console.log("[VoicePopup] Starting 10s no-input timer");
+    noInputTimeoutRef.current = setTimeout(() => {
+      console.log(
+        "[VoicePopup] 10s timeout: No input heard, sending <<NO_INPUT>>",
+      );
+      safeSend({
+        type: "conversation.item.create",
+        item: {
+          type: "message",
+          role: "user",
+          content: [
+            {
+              type: "input_text",
+              text: "<<NO_INPUT>>",
+            },
+          ],
+        },
+      });
+      safeSend({
+        type: "response.create",
+      });
+      // Reset waiting state after sending, it will be set again when response is done
+      setIsWaitingForInput(false);
+    }, 10000);
+  }
+
+  // Monitor RMS to start/reset the "no-input" timer only when agent is SILENT
+  useEffect(() => {
+    if (!isConnected || !isWaitingForInput) {
+      clearNoInputTimer();
+      return;
+    }
+
+    // If RMS is above threshold, agent is speaking, so clear/reset timer
+    if (rms > 0.015) {
+      if (noInputTimeoutRef.current) {
+        console.log("[VoicePopup] Agent speaking, resetting silence timer");
+        clearNoInputTimer();
+      }
+    } else {
+      // Agent is silent, start timer if not running
+      if (!noInputTimeoutRef.current) {
+        startNoInputTimer();
+      }
+    }
+  }, [rms, isConnected, isWaitingForInput]);
+
   // Handle closing animation
   const handleClose = () => {
     setIsClosing(true);
@@ -366,23 +449,6 @@ export default function VoicePopup({
   }
 
   if (!isOpen && !isClosing) return null;
-
-  async function safeSend(obj: any, timeoutMs = 3000) {
-    const started = Date.now();
-    while (true) {
-      const dc = dcRef.current;
-      if (dc && dc.readyState === "open") {
-        console.log("[VoicePopup] sending:", JSON.stringify(obj, null, 2));
-        dc.send(JSON.stringify(obj));
-        return true;
-      }
-      if (Date.now() - started > timeoutMs) {
-        log("safeSend timeout (dc not open)");
-        return false;
-      }
-      await new Promise((r) => setTimeout(r, 50));
-    }
-  }
 
   async function start() {
     try {
@@ -531,7 +597,13 @@ export default function VoicePopup({
               },
             });
             log("sent: initial greeting response.create");
+            // After greeting is sent, we start waiting for input
+            setIsWaitingForInput(true);
           }
+        }
+        if (msg?.type === "response.done") {
+          console.log("[VoicePopup] Response done, waiting for user input");
+          setIsWaitingForInput(true);
         }
         if (msg?.type === "response.output_text.delta" && msg?.delta) {
           setSubtitle((prev) => (prev + msg.delta).slice(-600));
@@ -558,6 +630,8 @@ export default function VoicePopup({
         }
         if (msg?.type === "input_audio_buffer.speech_started") {
           console.log("[VoicePopup] 🎤 Speech Started (Audio Input Begins)");
+          setIsWaitingForInput(false);
+          clearNoInputTimer();
         }
         if (msg?.type === "input_audio_buffer.speech_stopped") {
           console.log("[VoicePopup] 🛑 Speech Stopped (Audio Input Ends)");
@@ -640,10 +714,12 @@ export default function VoicePopup({
     setRemoteAudioStream(null);
     setSubtitle("");
     setIsInputMuted(false);
+    setIsWaitingForInput(false);
     if (graceTimeoutRef.current) {
       clearTimeout(graceTimeoutRef.current);
       graceTimeoutRef.current = null;
     }
+    clearNoInputTimer();
 
     // Stop recording and collect audio
     let audioBlob: Blob | null = null;

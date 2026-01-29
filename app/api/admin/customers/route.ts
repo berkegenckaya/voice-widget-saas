@@ -56,7 +56,7 @@ export async function POST(req: Request) {
   if (!await checkAuth()) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   try {
-    const { email, username, password, system_prompt, greeting_prompt, primary_color, voice, widget_title, widget_icon_url, model } = await req.json();
+    const { email, username, password, system_prompt, greeting_prompt, primary_color, voice, widget_title, widget_icon_url, model, openai_key } = await req.json();
     const apiKey = `pk_live_${uuidv4().replace(/-/g, '')}`;
 
     const { data, error } = await supabase
@@ -73,6 +73,7 @@ export async function POST(req: Request) {
         widget_title: widget_title || 'Voice Assistant',
         widget_icon_url: widget_icon_url || '',
         model: model || 'gpt-4o-mini-realtime-preview-2024-12-17',
+        openai_api_key: openai_key || null,
         plan: 'free',
         usage_count: 0
       }])
@@ -90,8 +91,8 @@ export async function PUT(req: Request) {
   if (!await checkAuth()) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   try {
-    const { id, username, password, system_prompt, greeting_prompt, primary_color, voice, widget_title, widget_icon_url, model } = await req.json();
-    const updateData: any = { username, system_prompt, greeting_prompt, primary_color, voice, widget_title, widget_icon_url, model };
+    const { id, username, password, system_prompt, greeting_prompt, primary_color, voice, widget_title, widget_icon_url, model, openai_key } = await req.json();
+    const updateData: any = { username, system_prompt, greeting_prompt, primary_color, voice, widget_title, widget_icon_url, model, openai_api_key: openai_key };
     if (password) {
       updateData.password = password;
     }
