@@ -36,17 +36,10 @@ export async function POST(req: NextRequest) {
 
   // Determine which OpenAI API key to use
   const openaiKey = customer.openai_api_key || process.env.OPENAI_API_KEY;
-  console.log("openaiKey", openaiKey);
-  console.log("Customer configuration:", {
-    id: customer.id,
-    modelFromDB: customer.model,
-    defaultModel: model,
-    searchParamsModel: searchParams.get("model")
-  });
 
   // Use model from customer setting or fallback to default
   const targetModel = customer.model || model;
-  console.log("Using targetModel:", targetModel);
+
 
   if (!openaiKey) {
     return new Response("OpenAI API Key not configured", { status: 500 });

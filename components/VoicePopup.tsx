@@ -331,7 +331,6 @@ export default function VoicePopup({
     if (isConnected) {
       const MAX_DURATION = 10 * 60 * 1000; // 10 minutes
       const timer = setTimeout(() => {
-        console.log("[VoicePopup] 10-minute limit reached, stopping session.");
         stop();
       }, MAX_DURATION);
 
@@ -352,7 +351,6 @@ export default function VoicePopup({
     while (true) {
       const dc = dcRef.current;
       if (dc && dc.readyState === "open") {
-        console.log("[VoicePopup] sending:", JSON.stringify(obj, null, 2));
         dc.send(JSON.stringify(obj));
         return true;
       }
@@ -366,7 +364,6 @@ export default function VoicePopup({
 
   function clearNoInputTimer() {
     if (noInputTimeoutRef.current) {
-      console.log("[VoicePopup] Clearing no-input timer");
       clearTimeout(noInputTimeoutRef.current);
       noInputTimeoutRef.current = null;
     }
@@ -377,11 +374,7 @@ export default function VoicePopup({
     // Only start if not already running and we are actually waiting
     if (noInputTimeoutRef.current) return;
 
-    console.log("[VoicePopup] Starting 10s no-input timer");
     noInputTimeoutRef.current = setTimeout(() => {
-      console.log(
-        "[VoicePopup] 10s timeout: No input heard, sending <<NO_INPUT>>",
-      );
       safeSend({
         type: "conversation.item.create",
         item: {
@@ -413,7 +406,6 @@ export default function VoicePopup({
     // If RMS is above threshold, agent is speaking, so clear/reset timer
     if (rms > 0.015) {
       if (noInputTimeoutRef.current) {
-        console.log("[VoicePopup] Agent speaking, resetting silence timer");
         clearNoInputTimer();
       }
     } else {
@@ -602,7 +594,6 @@ export default function VoicePopup({
           }
         }
         if (msg?.type === "response.done") {
-          console.log("[VoicePopup] Response done, waiting for user input");
           setIsWaitingForInput(true);
         }
         if (msg?.type === "response.output_text.delta" && msg?.delta) {
@@ -611,7 +602,6 @@ export default function VoicePopup({
         if (
           msg?.type === "conversation.item.input_audio_transcription.completed"
         ) {
-          console.log("[VoicePopup] input transcription:", msg.transcript);
           if (msg.transcript) {
             setTranscript((prev) => [
               ...prev,
@@ -620,7 +610,6 @@ export default function VoicePopup({
           }
         }
         if (msg?.type === "response.audio_transcript.done") {
-          console.log("[VoicePopup] assistant transcription:", msg.transcript);
           if (msg.transcript) {
             setTranscript((prev) => [
               ...prev,
@@ -629,12 +618,10 @@ export default function VoicePopup({
           }
         }
         if (msg?.type === "input_audio_buffer.speech_started") {
-          console.log("[VoicePopup] 🎤 Speech Started (Audio Input Begins)");
           setIsWaitingForInput(false);
           clearNoInputTimer();
         }
         if (msg?.type === "input_audio_buffer.speech_stopped") {
-          console.log("[VoicePopup] 🛑 Speech Stopped (Audio Input Ends)");
           if (sessionReady) {
             safeSend({
               type: "response.create",
