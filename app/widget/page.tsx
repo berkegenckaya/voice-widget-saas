@@ -1,27 +1,30 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
-import VoicePopup from "@/components/VoicePopup";
 import { Phone } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense } from "react";
 
-import { Suspense } from "react";
+// Dynamically import VoicePopup with ssr: false for better performance
+const VoicePopup = dynamic(() => import("@/components/VoicePopup"), {
+  ssr: false,
+});
 
 function WidgetContent() {
   const params = useSearchParams();
   const apiKey = params.get("key");
   const [isOpen, setIsOpen] = useState(false);
-  const [primaryColor, setPrimaryColor] = useState("#000000");
+  const [config, setConfig] = useState<any>(null);
 
-  // Fetch config on mount
+  // Fetch full config on mount to avoid redundant calls in children
   useEffect(() => {
     if (!apiKey) return;
 
     fetch(`/api/validate?key=${apiKey}`)
       .then((res) => res.json())
       .then((data) => {
-        if (data.valid && data.primaryColor) {
-          setPrimaryColor(data.primaryColor);
+        if (data.valid) {
+          setConfig(data);
         }
       })
       .catch((err) => console.error("Config fetch error:", err));
@@ -51,6 +54,18 @@ function WidgetContent() {
     };
   }, []);
 
+  // Don't render until config is checked, but handle missing key
+  if (!apiKey) {
+    return (
+      <div className="flex items-center justify-center min-h-screen text-gray-500 font-sans">
+        [Voice Widget] API key missing. ?key=YOUR_KEY
+      </div>
+    );
+  }
+
+  // Still show nothing while fetching, OR show a loader
+  if (!config) return null;
+
   return (
     <>
       <style jsx global>{`
@@ -77,14 +92,21 @@ function WidgetContent() {
             isOpen={isOpen}
             onClose={() => setIsOpen(false)}
             apiKey={apiKey}
+            primaryColor={config.primaryColor}
+            systemPrompt={config.systemPrompt}
+            greetingPrompt={config.greetingPrompt}
+            widgetTitle={config.widgetTitle}
+            widgetIconUrl={config.widgetIconUrl}
+            theme={config.theme}
+            model={config.model}
           />
 
           {!isOpen && (
-            <div className="w-full h-full bg-black flex items-center justify-center">
+            <div className="fixed bottom-2 right-2 flex items-center justify-center">
               <button
                 onClick={() => setIsOpen(true)}
-                className="w-14 h-14 border border-black rounded-full shadow-lg hover:shadow-xl transition-all duration-300 flex items-center justify-center group"
-                style={{ backgroundColor: primaryColor }}
+                className="w-14 h-14 border border-black/10 rounded-full shadow-lg hover:shadow-xl transition-all duration-300 flex items-center justify-center group"
+                style={{ backgroundColor: config.primaryColor || "#000000" }}
                 aria-label="Open voice assistant"
               >
                 <Phone className="h-6 w-6 text-white group-hover:scale-110 transition-transform" />
