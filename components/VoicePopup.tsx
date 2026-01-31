@@ -388,7 +388,7 @@ export default function VoicePopup({
       });
       // Reset waiting state after sending, it will be set again when response is done
       setIsWaitingForInput(false);
-    }, 10000);
+    }, 7000);
   }
 
   // Monitor RMS to start/reset the "no-input" timer only when agent is SILENT
