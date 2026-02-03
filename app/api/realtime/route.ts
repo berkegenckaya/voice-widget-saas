@@ -95,7 +95,10 @@ export async function POST(req: NextRequest) {
   return new Response(answer, {
     headers: {
       "Content-Type": "application/sdp",
-      "X-Session-Id": sessionId
+      "X-Session-Id": sessionId,
+      "Cache-Control": "no-cache, no-store, must-revalidate",
+      "Pragma": "no-cache",
+      "Expires": "0"
     }
   });
 }

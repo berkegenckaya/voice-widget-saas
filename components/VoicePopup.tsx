@@ -88,6 +88,16 @@ function useAudioRMS(stream?: MediaStream | null) {
     };
   }, [stream]);
 
+  // Clean up AudioContext on unmount
+  useEffect(() => {
+    return () => {
+      if (ctxRef.current) {
+        ctxRef.current.close().catch(() => {});
+        ctxRef.current = null;
+      }
+    };
+  }, []);
+
   const resume = async () => {
     if (!ctxRef.current) return;
     try {
@@ -256,7 +266,9 @@ export default function VoicePopup({
   // Recording refs
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
+  const recordingCtxRef = useRef<AudioContext | null>(null);
   const streamDestRef = useRef<MediaStreamAudioDestinationNode | null>(null);
+  const localStreamRef = useRef<MediaStream | null>(null);
 
   // Sync ref with state for use in cleanup/stop
   useEffect(() => {
@@ -319,6 +331,13 @@ export default function VoicePopup({
     if (!isOpen) {
       stop();
     }
+    return () => {
+      // Basic cleanup for unmount
+      if (pcRef.current) {
+        pcRef.current.close();
+        pcRef.current = null;
+      }
+    };
   }, [isOpen]);
 
   // 10-minute conversation limit
@@ -446,7 +465,13 @@ export default function VoicePopup({
       greetingSentRef.current = false;
 
       const pc = new RTCPeerConnection({
-        iceServers: [{ urls: ["stun:stun.l.google.com:19302"] }],
+        iceServers: [
+          { urls: "stun:stun.l.google.com:19302" },
+          { urls: "stun:stun1.l.google.com:19302" },
+          { urls: "stun:stun2.l.google.com:19302" },
+          { urls: "stun:stun3.l.google.com:19302" },
+          { urls: "stun:stun4.l.google.com:19302" },
+        ],
       });
       pcRef.current = pc;
 
@@ -491,6 +516,7 @@ export default function VoicePopup({
           autoGainControl: true,
         },
       });
+      localStreamRef.current = mic;
 
       // Initially mute mic for the first 5 seconds (grace period)
       setIsInputMuted(true);
@@ -510,9 +536,10 @@ export default function VoicePopup({
       log("mic: attached (initially muted for 5s)");
 
       // Setup mixed recording
-      const audioContext = new (
-        window.AudioContext || (window as any).webkitAudioContext
-      )();
+      const AudioCtx =
+        window.AudioContext || (window as any).webkitAudioContext;
+      const audioContext = new AudioCtx();
+      recordingCtxRef.current = audioContext;
       const dest = audioContext.createMediaStreamDestination();
       streamDestRef.current = dest;
 
@@ -721,12 +748,28 @@ export default function VoicePopup({
 
     try {
       dcRef.current?.close();
+      dcRef.current = null;
     } catch {}
+
     try {
       pcRef.current?.getSenders().forEach((s) => s.track?.stop());
       pcRef.current?.close();
+      pcRef.current = null;
     } catch {}
-    pcRef.current = null;
+
+    // Stop local mic stream
+    if (localStreamRef.current) {
+      localStreamRef.current.getTracks().forEach((t) => t.stop());
+      localStreamRef.current = null;
+    }
+
+    // Close recording audio context
+    if (recordingCtxRef.current) {
+      try {
+        recordingCtxRef.current.close();
+      } catch {}
+      recordingCtxRef.current = null;
+    }
 
     const el = audioRef.current;
     if (el?.srcObject) {
