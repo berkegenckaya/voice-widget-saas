@@ -662,16 +662,43 @@ export default function VoicePopup({
       const offer = await pc.createOffer({ offerToReceiveAudio: true });
       await pc.setLocalDescription(offer);
 
-      await new Promise<void>((resolve) => {
-        if (pc.iceGatheringState === "complete") return resolve();
-        const onState = () => {
-          if (pc.iceGatheringState === "complete") {
-            pc.removeEventListener("icegatheringstatechange", onState);
-            resolve();
-          }
-        };
-        pc.addEventListener("icegatheringstatechange", onState);
-      });
+      let hasCandidate = false;
+      pc.onicecandidate = (e) => {
+        if (e.candidate) {
+          hasCandidate = true;
+        }
+      };
+
+      await Promise.race([
+        new Promise<void>((resolve) => {
+          if (pc.iceGatheringState === "complete") return resolve();
+          const onState = () => {
+            if (pc.iceGatheringState === "complete") {
+              pc.removeEventListener("icegatheringstatechange", onState);
+              resolve();
+            }
+          };
+          pc.addEventListener("icegatheringstatechange", onState);
+        }),
+        new Promise<void>((resolve) => {
+          setTimeout(() => {
+            if (hasCandidate) {
+              log(
+                "ICE gathering timeout (2s), proceed with gathered candidates",
+              );
+              resolve();
+            } else {
+              log(
+                "ICE gathering timeout (2s), NO candidates yet. waiting up to 3s more...",
+              );
+              setTimeout(() => {
+                log("ICE gathering final timeout (5s), proceeding anyway");
+                resolve();
+              }, 3000);
+            }
+          }, 2000);
+        }),
+      ]);
       log("offer ready");
 
       const localSDP = pc.localDescription?.sdp!;
