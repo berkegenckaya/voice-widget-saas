@@ -208,6 +208,7 @@ interface VoicePopupProps {
   onClose: () => void;
   apiKey?: string | null;
   primaryColor?: string;
+  demoToken?: string | null;
   systemPrompt?: string;
   greetingPrompt?: string;
   widgetTitle?: string;
@@ -220,6 +221,7 @@ export default function VoicePopup({
   isOpen,
   onClose,
   apiKey,
+  demoToken,
   primaryColor: initialColor,
   systemPrompt: initialPrompt,
   greetingPrompt: initialGreeting,
@@ -290,7 +292,7 @@ export default function VoicePopup({
 
   // No internal fetch here. Configuration is handled via props and effect in parent.
   useEffect(() => {
-    if (apiKey) {
+    if (apiKey || demoToken) {
       setIsValid(true);
       setConfig({
         primaryColor: initialColor || "#000000",
@@ -316,6 +318,7 @@ export default function VoicePopup({
     initialWidgetIconUrl,
     initialTheme,
     initialModel,
+    demoToken,
   ]);
 
   const MODEL = useMemo(
@@ -706,7 +709,7 @@ export default function VoicePopup({
       const timer = setTimeout(() => controller.abort(), 15000);
 
       const res = await fetch(
-        `/api/realtime?model=${encodeURIComponent(MODEL)}&key=${apiKey}`,
+        `/api/realtime?model=${encodeURIComponent(MODEL)}&key=${apiKey || ""}&demoToken=${demoToken || ""}`,
         {
           method: "POST",
           headers: { "Content-Type": "application/sdp" },
@@ -870,7 +873,7 @@ export default function VoicePopup({
       {/* Popup */}
       <div
         className={cn(
-          "fixed z-50 w-full max-w-[500px] h-[80px] overflow-hidden rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.4)] transition-all duration-300",
+          "fixed bottom-6 right-6 left-6 md:left-auto z-50 w-auto md:w-full max-w-[500px] h-[80px] overflow-hidden rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.4)] transition-all duration-300",
           config.theme === "dark"
             ? "bg-[#1f1f1f] border border-white/5"
             : "bg-background border border-border",

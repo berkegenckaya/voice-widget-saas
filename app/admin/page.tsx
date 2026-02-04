@@ -266,6 +266,11 @@ export default function AdminDashboard() {
                 Usages
               </div>
             </Link>
+            <Link href="/admin/demos/new">
+              <div className="text-sm text-muted-foreground hover:text-foreground cursor-pointer">
+                Demos
+              </div>
+            </Link>
             <div className="text-sm text-muted-foreground">
               {customers.length} Active Widgets
             </div>
