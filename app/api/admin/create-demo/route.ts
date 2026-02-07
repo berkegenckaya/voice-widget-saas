@@ -20,17 +20,20 @@ export async function POST(req: Request) {
         }
 
         const DEMO_BUILDER_BASE_URL = process.env.DEMO_BUILDER_BASE_URL;
-        const DEMO_BUILDER_API_KEY = process.env.DEMO_BUILDER_INTERNAL_KEY;
+        // Fallback to DEMO_BUILDER_API_KEY if INTERNAL_KEY is missing
+        const DEMO_BUILDER_API_KEY = process.env.DEMO_BUILDER_INTERNAL_KEY || process.env.DEMO_BUILDER_API_KEY;
 
         console.log('DEBUG: DEMO_BUILDER_BASE_URL:', DEMO_BUILDER_BASE_URL);
-        console.log('DEBUG: DEMO_BUILDER_INTERNAL_KEY (API_KEY):', DEMO_BUILDER_API_KEY ? 'EXISTS' : 'MISSING');
+        console.log('DEBUG: DEMO_BUILDER_INTERNAL_KEY:', process.env.DEMO_BUILDER_INTERNAL_KEY ? 'EXISTS' : 'MISSING');
+        console.log('DEBUG: DEMO_BUILDER_API_KEY (direct):', process.env.DEMO_BUILDER_API_KEY ? 'EXISTS' : 'MISSING');
 
         if (!DEMO_BUILDER_BASE_URL || !DEMO_BUILDER_API_KEY) {
             console.error('Missing DEMO_BUILDER configuration env vars:', {
                 hasBaseUrl: !!DEMO_BUILDER_BASE_URL,
-                hasApiKey: !!DEMO_BUILDER_API_KEY
+                hasInternalKey: !!process.env.DEMO_BUILDER_INTERNAL_KEY,
+                hasApiKey: !!process.env.DEMO_BUILDER_API_KEY
             });
-            return NextResponse.json({ error: 'Server configuration error' }, { status: 500 });
+            return NextResponse.json({ error: 'Server configuration error: Missing DEMO_BUILDER configuration. Check your .env.local file.' }, { status: 500 });
         }
 
         const response = await fetch(`${DEMO_BUILDER_BASE_URL}/v1/demos`, {
