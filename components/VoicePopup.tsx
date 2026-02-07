@@ -873,7 +873,10 @@ export default function VoicePopup({
       {/* Popup */}
       <div
         className={cn(
-          "fixed z-50 w-full max-w-[500px] h-[80px] overflow-hidden rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.4)] transition-all duration-300",
+          "fixed z-50 max-w-[500px] h-[80px] overflow-hidden rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.4)] transition-all duration-300",
+          demoToken
+            ? "bottom-6 right-6 left-6 md:left-auto w-auto md:w-full"
+            : "w-full",
           config.theme === "dark"
             ? "bg-[#1f1f1f] border border-white/5"
             : "bg-background border border-border",
