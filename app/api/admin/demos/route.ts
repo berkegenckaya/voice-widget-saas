@@ -41,7 +41,7 @@ export async function DELETE(req: Request) {
 
         // 1. Delete from external service
         const DEMO_BUILDER_BASE_URL = process.env.DEMO_BUILDER_BASE_URL;
-        const DEMO_BUILDER_API_KEY = process.env.DEMO_BUILDER_INTERNAL_KEY;
+        const DEMO_BUILDER_API_KEY = process.env.DEMO_BUILDER_INTERNAL_KEY || process.env.DEMO_BUILDER_API_KEY;
 
         if (DEMO_BUILDER_BASE_URL && DEMO_BUILDER_API_KEY) {
             try {
