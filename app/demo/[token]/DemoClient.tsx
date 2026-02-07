@@ -35,7 +35,7 @@ export default function DemoClient({
         <img
           src={bg}
           alt="Website preview"
-          className="absolute inset-0 w-full h-full md:object-contain object-cover"
+          className="absolute inset-0 w-full h-full lg:object-contain object-cover"
         />
       )}
 
