@@ -84,6 +84,36 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: error.message }, { status: 500 });
         }
 
+        // Incremental update for demo sessions
+        try {
+            const { data: logEntry } = await supabase
+                .from("usage_logs")
+                .select("demo_token, is_demo")
+                .eq("session_id", sessionId)
+                .single();
+
+            if (logEntry && logEntry.is_demo && logEntry.demo_token) {
+                // Call RPC to increment or fetch-then-update
+                // Fallback to fetch-update since rpc might not exist
+                const { data: demoSession } = await supabase
+                    .from("demo_sessions")
+                    .select("total_usage_seconds")
+                    .eq("token", logEntry.demo_token)
+                    .single();
+
+                if (demoSession) {
+                    const currentTotal = demoSession.total_usage_seconds || 0;
+                    const newTotal = currentTotal + duration;
+                    await supabase
+                        .from("demo_sessions")
+                        .update({ total_usage_seconds: newTotal })
+                        .eq("token", logEntry.demo_token);
+                }
+            }
+        } catch (demoUpdateError) {
+            console.error("Failed to update demo total usage:", demoUpdateError);
+        }
+
         return NextResponse.json({ success: true });
     } catch (err: any) {
         return NextResponse.json({ error: err.message }, { status: 500 });

@@ -12,57 +12,87 @@ export async function POST(req: NextRequest) {
   const model =
     searchParams.get("model") ||
     process.env.REALTIME_MODEL ||
-    "gpt-4o-mini-realtime-preview-2024-12-17";
+    "gpt-realtime-mini-2025-12-15";
   const apiKey = searchParams.get("key");
+  const demoToken = searchParams.get("demoToken");
 
-  // 1. API Key Validation
-  if (!apiKey) {
-    return new Response("Missing API Key", { status: 401 });
+  let customerId: string | null = null;
+  let openaiKey = process.env.OPENAI_API_KEY;
+  let targetModel = model;
+
+  // 1. API Key or Demo Token Validation
+  if (demoToken) {
+    const { data: demo, error: demoError } = await supabase
+      .from('demo_sessions')
+      .select('customer_id, expires_at, url, lead_identifier')
+      .eq('token', demoToken)
+      .single();
+
+    if (demoError || !demo) {
+      return new Response("Invalid Demo Token", { status: 401 });
+    }
+
+    if (demo.expires_at && new Date(demo.expires_at) < new Date()) {
+      return new Response("Demo Token Expired", { status: 401 });
+    }
+
+    customerId = demo.customer_id;
+    (req as any).demoMetadata = {
+      url: demo.url,
+      leadIdentifier: demo.lead_identifier,
+      isDemo: true
+    };
+  } else if (apiKey) {
+    // 2. Validate Real Customer API Key
+    const { data: customer, error: authError } = await supabase
+      .from("customers")
+      .select("id, usage_count, plan, openai_api_key, model")
+      .eq("api_key", apiKey)
+      .single();
+
+    if (authError || !customer) {
+      return new Response("Invalid API Key", { status: 401 });
+    }
+
+    customerId = customer.id;
+    openaiKey = customer.openai_api_key || process.env.OPENAI_API_KEY;
+    targetModel = customer.model || model;
+
+    // Increment usage for real customers
+    await supabase
+      .from("customers")
+      .update({ usage_count: (customer.usage_count || 0) + 1 })
+      .eq("id", customer.id);
+  } else {
+    return new Response("Missing API Key or Demo Token", { status: 401 });
   }
-
-  // 2. Validate & Track Usage
-  // We use valid API key to allow access.
-  // Note: We are using the anon client. Ensure RLS allows update or this is a service role.
-  // Ideally use RPC for atomic increment, but read-update is fine for low volume.
-  const { data: customer, error: authError } = await supabase
-    .from("customers")
-    .select("id, usage_count, plan, openai_api_key, model")
-    .eq("api_key", apiKey)
-    .single();
-
-  if (authError || !customer) {
-    return new Response("Invalid API Key", { status: 401 });
-  }
-
-  // Determine which OpenAI API key to use
-  const openaiKey = customer.openai_api_key || process.env.OPENAI_API_KEY;
-
-  // Use model from customer setting or fallback to default
-  const targetModel = customer.model || model;
-
 
   if (!openaiKey) {
     return new Response("OpenAI API Key not configured", { status: 500 });
   }
 
-  // Increment usage
-  await supabase
-    .from("customers")
-    .update({ usage_count: (customer.usage_count || 0) + 1 })
-    .eq("id", customer.id);
-
   // 3. Log Session Start
   const sessionId = crypto.randomUUID();
   const origin = req.headers.get("origin") || "unknown";
 
-  await supabase.from("usage_logs").insert([
+  const metadata = (req as any).demoMetadata || {};
+
+  const { error: logError } = await supabase.from("usage_logs").insert([
     {
-      customer_id: customer.id,
+      customer_id: customerId,
       session_id: sessionId,
-      origin_url: origin,
+      origin_url: metadata.url || origin,
+      is_demo: metadata.isDemo || false,
+      demo_url: metadata.url || null,
+      lead_identifier: metadata.leadIdentifier || null,
+      demo_token: demoToken || null,
       created_at: new Date().toISOString(),
     },
   ]);
+
+  if (logError) {
+    console.error("Failed to log session usage:", logError);
+  }
 
   const upstream = await fetch(
     `https://api.openai.com/v1/realtime?model=${encodeURIComponent(targetModel)}`,
