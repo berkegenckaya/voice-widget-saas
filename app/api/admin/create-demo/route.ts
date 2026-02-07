@@ -22,8 +22,14 @@ export async function POST(req: Request) {
         const DEMO_BUILDER_BASE_URL = process.env.DEMO_BUILDER_BASE_URL;
         const DEMO_BUILDER_API_KEY = process.env.DEMO_BUILDER_INTERNAL_KEY;
 
+        console.log('DEBUG: DEMO_BUILDER_BASE_URL:', DEMO_BUILDER_BASE_URL);
+        console.log('DEBUG: DEMO_BUILDER_INTERNAL_KEY (API_KEY):', DEMO_BUILDER_API_KEY ? 'EXISTS' : 'MISSING');
+
         if (!DEMO_BUILDER_BASE_URL || !DEMO_BUILDER_API_KEY) {
-            console.error('Missing DEMO_BUILDER configuration env vars');
+            console.error('Missing DEMO_BUILDER configuration env vars:', {
+                hasBaseUrl: !!DEMO_BUILDER_BASE_URL,
+                hasApiKey: !!DEMO_BUILDER_API_KEY
+            });
             return NextResponse.json({ error: 'Server configuration error' }, { status: 500 });
         }
 
