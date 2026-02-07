@@ -21,8 +21,11 @@ export default function DemoClient({
     typeof cfg.prompt === "string" ? cfg.prompt : cfg.prompt?.system_prompt
   ) as string;
 
-  const primaryColor = "#6366f1";
-  const widgetTitle = "Demo Assistant";
+  console.log("[DemoClient] Config:", cfg);
+  console.log("[DemoClient] Resolved System Prompt:", systemPrompt);
+
+  const primaryColor = (cfg.primary_color || "#6366f1") as string;
+  const widgetTitle = "cVoAI Assistant";
   const theme = "light";
 
   return (

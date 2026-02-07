@@ -50,6 +50,7 @@ export default function NewDemoPage() {
   const [form, setForm] = useState({
     leadIdentifier: "",
     url: "",
+    primaryColor: "#6366f1",
   });
 
   const [demoResult, setDemoResult] = useState<DemoResponse | null>(null);
@@ -179,6 +180,35 @@ export default function NewDemoPage() {
                     onChange={(e) => setForm({ ...form, url: e.target.value })}
                     className="w-full px-4 py-2.5 bg-background border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20"
                   />
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-sm font-semibold text-foreground flex items-center gap-2">
+                    <div
+                      className="w-4 h-4 rounded-full border border-border"
+                      style={{ backgroundColor: form.primaryColor }}
+                    />
+                    Widget Primary Color
+                  </label>
+                  <div className="flex gap-3">
+                    <input
+                      type="color"
+                      value={form.primaryColor}
+                      onChange={(e) =>
+                        setForm({ ...form, primaryColor: e.target.value })
+                      }
+                      className="h-10 w-20 rounded-lg cursor-pointer border border-border p-1 bg-background"
+                    />
+                    <input
+                      type="text"
+                      placeholder="#6366f1"
+                      value={form.primaryColor}
+                      onChange={(e) =>
+                        setForm({ ...form, primaryColor: e.target.value })
+                      }
+                      className="flex-1 px-4 py-2.5 bg-background border border-border rounded-lg font-mono text-sm"
+                    />
+                  </div>
                 </div>
               </div>
 

@@ -12,7 +12,7 @@ export async function POST(req: NextRequest) {
   const model =
     searchParams.get("model") ||
     process.env.REALTIME_MODEL ||
-    "gpt-4o-mini-realtime-preview-2024-12-17";
+    "gpt-realtime-mini-2025-12-15";
   const apiKey = searchParams.get("key");
   const demoToken = searchParams.get("demoToken");
 
@@ -22,10 +22,9 @@ export async function POST(req: NextRequest) {
 
   // 1. API Key or Demo Token Validation
   if (demoToken) {
-    // Validate Demo Token
     const { data: demo, error: demoError } = await supabase
       .from('demo_sessions')
-      .select('customer_id, expires_at')
+      .select('customer_id, expires_at, url, lead_identifier')
       .eq('token', demoToken)
       .single();
 
@@ -38,7 +37,11 @@ export async function POST(req: NextRequest) {
     }
 
     customerId = demo.customer_id;
-    // For demos, we always use the system OpenAI key
+    (req as any).demoMetadata = {
+      url: demo.url,
+      leadIdentifier: demo.lead_identifier,
+      isDemo: true
+    };
   } else if (apiKey) {
     // 2. Validate Real Customer API Key
     const { data: customer, error: authError } = await supabase
@@ -72,14 +75,24 @@ export async function POST(req: NextRequest) {
   const sessionId = crypto.randomUUID();
   const origin = req.headers.get("origin") || "unknown";
 
-  await supabase.from("usage_logs").insert([
+  const metadata = (req as any).demoMetadata || {};
+
+  const { error: logError } = await supabase.from("usage_logs").insert([
     {
       customer_id: customerId,
       session_id: sessionId,
-      origin_url: origin,
+      origin_url: metadata.url || origin,
+      is_demo: metadata.isDemo || false,
+      demo_url: metadata.url || null,
+      lead_identifier: metadata.leadIdentifier || null,
+      demo_token: demoToken || null,
       created_at: new Date().toISOString(),
     },
   ]);
+
+  if (logError) {
+    console.error("Failed to log session usage:", logError);
+  }
 
   const upstream = await fetch(
     `https://api.openai.com/v1/realtime?model=${encodeURIComponent(targetModel)}`,

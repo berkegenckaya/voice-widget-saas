@@ -13,7 +13,7 @@ export async function POST(req: Request) {
     }
 
     try {
-        const { leadIdentifier, url } = await req.json();
+        const { leadIdentifier, url, primaryColor } = await req.json();
 
         if (!leadIdentifier || !url) {
             return NextResponse.json({ error: 'leadIdentifier and url are required' }, { status: 400 });
@@ -33,17 +33,47 @@ export async function POST(req: Request) {
                 'x-api-key': DEMO_BUILDER_API_KEY,
                 'Content-Type': 'application/json',
             },
-            body: JSON.stringify({ url, leadIdentifier }),
+            body: JSON.stringify({ url, leadIdentifier, primaryColor }),
         });
 
         if (response.status === 401) {
             return NextResponse.json({ error: '401 REMOTE: Master Key rejected by Demo Builder' }, { status: 401 });
         }
 
+        const contentType = response.headers.get("content-type");
+        if (!contentType || !contentType.includes("application/json")) {
+            const rawBody = await response.text();
+            console.error('Demo Builder returned non-JSON response:', {
+                status: response.status,
+                contentType,
+                body: rawBody.slice(0, 500)
+            });
+            return NextResponse.json({
+                error: `Demo builder error (${response.status})`,
+                details: rawBody.slice(0, 200)
+            }, { status: response.status });
+        }
+
         const data = await response.json();
 
         if (!response.ok) {
             return NextResponse.json(data, { status: response.status });
+        }
+
+        // Save to local database for management/listing
+        try {
+            const { supabase } = await import('@/lib/supabase');
+            await supabase.from('demo_sessions').upsert([{
+                token: data.token,
+                url: url,
+                lead_identifier: leadIdentifier,
+                primary_color: primaryColor,
+                screenshot_url: data.screenshot_url,
+                expires_at: null, // Demo links stay active until manually deleted
+                created_at: new Date().toISOString()
+            }]);
+        } catch (dbError) {
+            console.error('Failed to save demo locally:', dbError);
         }
 
         return NextResponse.json(data);

@@ -72,7 +72,7 @@ export async function POST(req: Request) {
         voice: voice || 'coral',
         widget_title: widget_title || 'Voice Assistant',
         widget_icon_url: widget_icon_url || '',
-        model: model || 'gpt-4o-mini-realtime-preview-2024-12-17',
+        model: model || 'gpt-realtime-mini-2025-12-15',
         openai_api_key: openai_key || null,
         plan: 'free',
         usage_count: 0

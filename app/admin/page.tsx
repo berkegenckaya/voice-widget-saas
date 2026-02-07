@@ -19,6 +19,8 @@ import {
   ChevronRight,
   Image as ImageIcon,
   Upload,
+  MessageSquare,
+  Zap,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
@@ -55,7 +57,7 @@ export default function AdminDashboard() {
     voice: "coral",
     widget_title: "",
     widget_icon_url: "",
-    model: "gpt-4o-mini-realtime-preview-2024-12-17",
+    model: "",
     openai_key: "",
   });
   const [isCreating, setIsCreating] = useState(false);
@@ -69,7 +71,7 @@ export default function AdminDashboard() {
     voice: "coral",
     widget_title: "Voice Assistant",
     widget_icon_url: "",
-    model: "gpt-4o-mini-realtime-preview-2024-12-17",
+    model: "gpt-realtime-mini-2025-12-15",
     openai_key: "",
   });
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -121,7 +123,7 @@ export default function AdminDashboard() {
           voice: "coral",
           widget_title: "Voice Assistant",
           widget_icon_url: "",
-          model: "gpt-4o-mini-realtime-preview-2024-12-17",
+          model: "gpt-realtime-mini-2025-12-15",
           openai_key: "",
         });
         fetchCustomers();
@@ -175,7 +177,7 @@ export default function AdminDashboard() {
       voice: customer.voice || "coral",
       widget_title: customer.widget_title || "Voice Assistant",
       widget_icon_url: customer.widget_icon_url || "",
-      model: customer.model || "gpt-4o-mini-realtime-preview-2024-12-17",
+      model: customer.model || "gpt-realtime-mini-2025-12-15",
       openai_key: customer.openai_api_key || "",
     });
   };
@@ -261,14 +263,14 @@ export default function AdminDashboard() {
           </div>
 
           <div className="flex items-center gap-4">
-            <Link href="/admin/usage">
-              <div className="text-sm text-muted-foreground hover:text-foreground cursor-pointer">
-                Usages
+            <Link href="/admin/calls">
+              <div className="text-sm text-muted-foreground hover:text-foreground cursor-pointer flex items-center gap-1">
+                <MessageSquare className="w-3.5 h-3.5" /> Calls
               </div>
             </Link>
-            <Link href="/admin/demos/new">
-              <div className="text-sm text-muted-foreground hover:text-foreground cursor-pointer">
-                Demos
+            <Link href="/admin/demos">
+              <div className="text-sm text-muted-foreground hover:text-foreground cursor-pointer flex items-center gap-1">
+                <Zap className="w-3.5 h-3.5" /> Demos
               </div>
             </Link>
             <div className="text-sm text-muted-foreground">
@@ -482,7 +484,7 @@ export default function AdminDashboard() {
                     }
                     className="w-full px-4 py-2.5 bg-muted/50 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 appearance-none"
                   >
-                    <option value="gpt-4o-mini-realtime-preview-2024-12-17">
+                    <option value="gpt-realtime-mini-2025-12-15">
                       GPT-4o Mini Realtime (2024-12-17)
                     </option>
                     <option value="gpt-realtime-mini-2025-12-15">
@@ -884,7 +886,7 @@ export default function AdminDashboard() {
                             }
                             className="w-full h-9 px-3 rounded-lg bg-background border border-border text-xs focus:ring-2 focus:ring-primary/20 outline-none appearance-none"
                           >
-                            <option value="gpt-4o-mini-realtime-preview-2024-12-17">
+                            <option value="gpt-realtime-mini-2025-12-15">
                               GPT-4o Mini Realtime (2024-12-17)
                             </option>
                             <option value="gpt-realtime-mini-2025-12-15">

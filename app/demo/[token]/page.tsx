@@ -1,19 +1,38 @@
 import DemoClient from "./DemoClient";
 
+// Helper to get demo config from local DB
 async function getDemoConfig(token: string) {
-  const base = process.env.DEMO_BUILDER_BASE_URL;
-  if (!base) {
-    console.error("DEMO_BUILDER_BASE_URL not set");
-    return { error: "Configuration error" };
-  }
-
   try {
-    const res = await fetch(`${base}/v1/demos/${token}`, { cache: "no-store" });
-    if (!res.ok) {
-      console.error(`Demo fetch failed: ${res.status} for token ${token}`);
-      return { error: `Not found (${res.status})` };
+    const { supabase } = await import("@/lib/supabase");
+    const { data, error } = await supabase
+      .from("demo_sessions")
+      .select("*")
+      .eq("token", token)
+      .single();
+
+    if (error || !data) {
+      console.error(`Demo fetch failed for token ${token}`, error);
+      return { error: `Not found` };
     }
-    return res.json();
+
+    // Map local DB columns to expected config format
+    // Use demo-specific prompt if available, fallback to customer's system prompt
+    const customer = data.customers as any;
+
+    return {
+      token: data.token,
+      url: data.url,
+      leadIdentifier: data.lead_identifier,
+      primary_color: data.primary_color,
+      screenshot_url: data.screenshot_url,
+      expiresAt: data.expires_at,
+      total_usage_seconds: data.total_usage_seconds || 0,
+      prompt:
+        data.prompt ||
+        customer?.system_prompt ||
+        "You are a helpful AI assistant.",
+      greeting_message: customer?.greeting_message,
+    };
   } catch (err: any) {
     console.error("Demo fetch error:", err.message);
     return { error: "Connection failed" };
