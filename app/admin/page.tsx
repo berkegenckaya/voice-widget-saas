@@ -485,10 +485,10 @@ export default function AdminDashboard() {
                     className="w-full px-4 py-2.5 bg-muted/50 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 appearance-none"
                   >
                     <option value="gpt-realtime-mini-2025-12-15">
-                      GPT-4o Mini Realtime (2024-12-17)
+                      GPT-4o Mini Realtime (2025-12-15)
                     </option>
-                    <option value="gpt-realtime-mini-2025-12-15">
-                      GPT Realtime Mini (2025-12-15)
+                    <option value="gpt-4o-realtime-preview">
+                      GPT-4o Realtime (2024-12-17)
                     </option>
                   </select>
                 </div>
@@ -724,6 +724,14 @@ export default function AdminDashboard() {
                               {customer.voice || "coral"}
                             </span>
                             <span>•</span>
+                            <span className="bg-primary/5 text-primary/80 px-1.5 py-0.5 rounded text-[10px] font-medium border border-primary/10">
+                              {customer.model === "gpt-realtime-mini-2025-12-15"
+                                ? "GPT Mini (2025)"
+                                : customer.model === "gpt-4o-realtime-preview"
+                                  ? "GPT-4o"
+                                  : customer.model || "GPT Mini"}
+                            </span>
+                            <span>•</span>
                             <span className="truncate max-w-[100px]">
                               ID: {customer.id.slice(0, 8)}...
                             </span>
@@ -887,10 +895,10 @@ export default function AdminDashboard() {
                             className="w-full h-9 px-3 rounded-lg bg-background border border-border text-xs focus:ring-2 focus:ring-primary/20 outline-none appearance-none"
                           >
                             <option value="gpt-realtime-mini-2025-12-15">
-                              GPT-4o Mini Realtime (2024-12-17)
+                              GPT-4o Mini Realtime (2025-12-15)
                             </option>
-                            <option value="gpt-realtime-mini-2025-12-15">
-                              GPT Realtime Mini (2025-12-15)
+                            <option value="gpt-4o-realtime-preview">
+                              GPT-4o Realtime (2024-12-17)
                             </option>
                           </select>
                         </div>
