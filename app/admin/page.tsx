@@ -485,7 +485,7 @@ export default function AdminDashboard() {
                     className="w-full px-4 py-2.5 bg-muted/50 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 appearance-none"
                   >
                     <option value="gpt-realtime-mini-2025-12-15">
-                      GPT-4o Mini Realtime (2025-12-15)
+                      GPT Realtime Mini (2025-12-15)
                     </option>
                     <option value="gpt-4o-realtime-preview">
                       GPT-4o Realtime (2024-12-17)
@@ -895,7 +895,7 @@ export default function AdminDashboard() {
                             className="w-full h-9 px-3 rounded-lg bg-background border border-border text-xs focus:ring-2 focus:ring-primary/20 outline-none appearance-none"
                           >
                             <option value="gpt-realtime-mini-2025-12-15">
-                              GPT-4o Mini Realtime (2025-12-15)
+                              GPT Realtime Mini (2025-12-15)
                             </option>
                             <option value="gpt-4o-realtime-preview">
                               GPT-4o Realtime (2024-12-17)
