@@ -99,6 +99,7 @@ function WidgetContent() {
             widgetIconUrl={config.widgetIconUrl}
             theme={config.theme}
             model={config.model}
+            voice={config.voice}
           />
 
           {!isOpen && (

@@ -215,6 +215,7 @@ interface VoicePopupProps {
   widgetIconUrl?: string;
   theme?: "light" | "dark";
   model?: string;
+  voice?: string;
 }
 
 export default function VoicePopup({
@@ -229,6 +230,7 @@ export default function VoicePopup({
   widgetIconUrl: initialWidgetIconUrl,
   theme: initialTheme = "light",
   model: initialModel,
+  voice: initialVoice,
 }: VoicePopupProps) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const pcRef = useRef<RTCPeerConnection | null>(null);
@@ -283,7 +285,7 @@ export default function VoicePopup({
       initialPrompt ||
       "You are a helpful AI assistant. Keep your responses concise.",
     greetingPrompt: initialGreeting || "",
-    voice: "coral",
+    voice: initialVoice || "coral",
     widgetTitle: initialWidgetTitle || "Voice Assistant",
     widgetIconUrl: initialWidgetIconUrl || "",
     theme: initialTheme || "light",
@@ -300,7 +302,7 @@ export default function VoicePopup({
           initialPrompt ||
           "You are a helpful AI assistant. Keep your responses concise.",
         greetingPrompt: initialGreeting || "",
-        voice: "coral", // Default or could be passed
+        voice: initialVoice || "coral", // Default or could be passed
         widgetTitle: initialWidgetTitle || "Voice Assistant",
         widgetIconUrl: initialWidgetIconUrl || "",
         theme: initialTheme || "light",
@@ -318,6 +320,7 @@ export default function VoicePopup({
     initialWidgetIconUrl,
     initialTheme,
     initialModel,
+    initialVoice,
     demoToken,
   ]);
 

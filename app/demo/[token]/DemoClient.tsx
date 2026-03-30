@@ -27,6 +27,7 @@ export default function DemoClient({
   const primaryColor = (cfg.primary_color || "#6366f1") as string;
   const widgetTitle = "cVoAI Assistant";
   const theme = "light";
+  const voice = (cfg.voice || "coral") as string;
 
   return (
     <div className="relative w-screen h-screen overflow-hidden bg-black">
@@ -63,6 +64,7 @@ export default function DemoClient({
         primaryColor={primaryColor}
         widgetTitle={widgetTitle}
         theme={theme}
+        voice={voice}
       />
 
       {/* Trigger Button - Fixed to the same corner to line up */}
