@@ -469,6 +469,7 @@ export default function AdminDashboard() {
                       <option value="coral">Coral (Default)</option>
                       <option value="sage">Sage</option>
                       <option value="verse">Verse</option>
+                      <option value="marin">Marin</option>
                     </select>
                   </div>
                 </div>
