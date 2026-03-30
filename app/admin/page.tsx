@@ -166,8 +166,11 @@ export default function AdminDashboard() {
     }
   };
 
+  
+
   const startEditing = (customer: Customer) => {
     setEditingId(customer.id);
+    console.log(customer.voice);
     setEditForm({
       username: customer.username || "",
       password: "",
@@ -181,6 +184,8 @@ export default function AdminDashboard() {
       openai_key: customer.openai_api_key || "",
     });
   };
+
+  
 
   const copyToClipboard = (text: string, id: string) => {
     navigator.clipboard.writeText(text);
