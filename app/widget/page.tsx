@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
-import { Phone } from "lucide-react";
+import { Phone, Bot } from "lucide-react";
 import { useState, useEffect, Suspense } from "react";
 
 // Dynamically import VoicePopup with ssr: false for better performance
@@ -110,7 +110,11 @@ function WidgetContent() {
                 style={{ backgroundColor: config.primaryColor || "#000000" }}
                 aria-label="Open voice assistant"
               >
-                <Phone className="h-6 w-6 text-white group-hover:scale-110 transition-transform" />
+                {config.buttonIcon === "robot" ? (
+                  <Bot className="h-6 w-6 text-white group-hover:scale-110 transition-transform" />
+                ) : (
+                  <Phone className="h-6 w-6 text-white group-hover:scale-110 transition-transform" />
+                )}
               </button>
             </div>
           )}

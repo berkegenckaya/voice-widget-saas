@@ -21,6 +21,8 @@ import {
   Upload,
   MessageSquare,
   Zap,
+  Phone,
+  Bot,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
@@ -42,6 +44,7 @@ interface Customer {
   widget_icon_url: string;
   model?: string;
   openai_api_key?: string;
+  button_icon?: string;
 }
 
 export default function AdminDashboard() {
@@ -59,6 +62,7 @@ export default function AdminDashboard() {
     widget_icon_url: "",
     model: "",
     openai_key: "",
+    button_icon: "phone",
   });
   const [isCreating, setIsCreating] = useState(false);
   const [newForm, setNewForm] = useState({
@@ -73,6 +77,7 @@ export default function AdminDashboard() {
     widget_icon_url: "",
     model: "gpt-realtime-mini-2025-12-15",
     openai_key: "",
+    button_icon: "phone",
   });
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -125,6 +130,7 @@ export default function AdminDashboard() {
           widget_icon_url: "",
           model: "gpt-realtime-mini-2025-12-15",
           openai_key: "",
+          button_icon: "phone",
         });
         fetchCustomers();
       }
@@ -182,6 +188,7 @@ export default function AdminDashboard() {
       widget_icon_url: customer.widget_icon_url || "",
       model: customer.model || "gpt-realtime-mini-2025-12-15",
       openai_key: customer.openai_api_key || "",
+      button_icon: customer.button_icon || "phone",
     });
   };
 
@@ -588,6 +595,33 @@ export default function AdminDashboard() {
                         </button>
                       )}
                     </div>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-muted-foreground">
+                    Button Icon
+                  </label>
+                  <div className="flex gap-3">
+                    {(["phone", "robot"] as const).map((icon) => (
+                      <button
+                        key={icon}
+                        type="button"
+                        onClick={() => setNewForm({ ...newForm, button_icon: icon })}
+                        className={`flex-1 flex flex-col items-center gap-2 py-3 rounded-lg border transition-all ${
+                          newForm.button_icon === icon
+                            ? "border-primary bg-primary/10 text-primary"
+                            : "border-border bg-muted/30 text-muted-foreground hover:border-primary/40"
+                        }`}
+                      >
+                        {icon === "phone" ? (
+                          <Phone className="w-5 h-5" />
+                        ) : (
+                          <Bot className="w-5 h-5" />
+                        )}
+                        <span className="text-xs font-medium capitalize">{icon === "robot" ? "Robot" : "Phone (Default)"}</span>
+                      </button>
+                    ))}
                   </div>
                 </div>
 
@@ -1037,6 +1071,33 @@ export default function AdminDashboard() {
                                 </button>
                               )}
                             </div>
+                          </div>
+                        </div>
+
+                        <div className="space-y-2">
+                          <label className="text-xs font-medium text-muted-foreground uppercase">
+                            Button Icon
+                          </label>
+                          <div className="flex gap-3">
+                            {(["phone", "robot"] as const).map((icon) => (
+                              <button
+                                key={icon}
+                                type="button"
+                                onClick={() => setEditForm({ ...editForm, button_icon: icon })}
+                                className={`flex-1 flex flex-col items-center gap-1.5 py-2.5 rounded-lg border transition-all ${
+                                  editForm.button_icon === icon
+                                    ? "border-primary bg-primary/10 text-primary"
+                                    : "border-border bg-background text-muted-foreground hover:border-primary/40"
+                                }`}
+                              >
+                                {icon === "phone" ? (
+                                  <Phone className="w-4 h-4" />
+                                ) : (
+                                  <Bot className="w-4 h-4" />
+                                )}
+                                <span className="text-[10px] font-medium">{icon === "robot" ? "Robot" : "Phone"}</span>
+                              </button>
+                            ))}
                           </div>
                         </div>
 
