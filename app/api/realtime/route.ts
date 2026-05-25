@@ -95,7 +95,7 @@ export async function POST(req: NextRequest) {
   }
 
   const upstream = await fetch(
-    `https://api.openai.com/v1/realtime?model=${encodeURIComponent(targetModel)}`,
+    `https://api.openai.com/v1/realtime/calls?model=${encodeURIComponent(targetModel)}`,
     {
       method: "POST",
       headers: {
