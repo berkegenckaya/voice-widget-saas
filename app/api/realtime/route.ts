@@ -12,7 +12,7 @@ export async function POST(req: NextRequest) {
   const model =
     searchParams.get("model") ||
     process.env.REALTIME_MODEL ||
-    "gpt-realtime-mini-2025-12-15";
+    "gpt-realtime-mini";
   const apiKey = searchParams.get("key");
   const demoToken = searchParams.get("demoToken");
 
@@ -100,7 +100,6 @@ export async function POST(req: NextRequest) {
       method: "POST",
       headers: {
         Authorization: `Bearer ${openaiKey}`,
-        "OpenAI-Beta": "realtime=v1",
         "Content-Type": "application/sdp",
         Accept: "application/sdp",
       },

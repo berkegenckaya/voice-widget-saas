@@ -75,7 +75,7 @@ export default function AdminDashboard() {
     voice: "coral",
     widget_title: "Voice Assistant",
     widget_icon_url: "",
-    model: "gpt-realtime-mini-2025-12-15",
+    model: "gpt-realtime-mini",
     openai_key: "",
     button_icon: "phone",
   });
@@ -128,7 +128,7 @@ export default function AdminDashboard() {
           voice: "coral",
           widget_title: "Voice Assistant",
           widget_icon_url: "",
-          model: "gpt-realtime-mini-2025-12-15",
+          model: "gpt-realtime-mini",
           openai_key: "",
           button_icon: "phone",
         });
@@ -186,7 +186,7 @@ export default function AdminDashboard() {
       voice: customer.voice || "coral",
       widget_title: customer.widget_title || "Voice Assistant",
       widget_icon_url: customer.widget_icon_url || "",
-      model: customer.model || "gpt-realtime-mini-2025-12-15",
+      model: customer.model || "gpt-realtime-mini",
       openai_key: customer.openai_api_key || "",
       button_icon: customer.button_icon || "phone",
     });
@@ -497,8 +497,8 @@ export default function AdminDashboard() {
                     }
                     className="w-full px-4 py-2.5 bg-muted/50 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 appearance-none"
                   >
-                    <option value="gpt-realtime-mini-2025-12-15">
-                      GPT Realtime Mini (2025-12-15)
+                    <option value="gpt-realtime-mini">
+                      GPT Realtime Mini
                     </option>
                     <option value="gpt-4o-realtime-preview">
                       GPT-4o Realtime (2024-12-17)
@@ -765,7 +765,7 @@ export default function AdminDashboard() {
                             </span>
                             <span>•</span>
                             <span className="bg-primary/5 text-primary/80 px-1.5 py-0.5 rounded text-[10px] font-medium border border-primary/10">
-                              {customer.model === "gpt-realtime-mini-2025-12-15"
+                              {customer.model === "gpt-realtime-mini"
                                 ? "GPT Mini (2025)"
                                 : customer.model === "gpt-4o-realtime-preview"
                                   ? "GPT-4o"
@@ -934,8 +934,8 @@ export default function AdminDashboard() {
                             }
                             className="w-full h-9 px-3 rounded-lg bg-background border border-border text-xs focus:ring-2 focus:ring-primary/20 outline-none appearance-none"
                           >
-                            <option value="gpt-realtime-mini-2025-12-15">
-                              GPT Realtime Mini (2025-12-15)
+                            <option value="gpt-realtime-mini">
+                              GPT Realtime Mini
                             </option>
                             <option value="gpt-4o-realtime-preview">
                               GPT-4o Realtime (2024-12-17)

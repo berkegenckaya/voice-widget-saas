@@ -289,7 +289,7 @@ export default function VoicePopup({
     widgetTitle: initialWidgetTitle || "Voice Assistant",
     widgetIconUrl: initialWidgetIconUrl || "",
     theme: initialTheme || "light",
-    model: initialModel || "gpt-realtime-mini-2025-12-15",
+    model: initialModel || "gpt-realtime-mini",
   });
 
   // No internal fetch here. Configuration is handled via props and effect in parent.
@@ -306,7 +306,7 @@ export default function VoicePopup({
         widgetTitle: initialWidgetTitle || "Voice Assistant",
         widgetIconUrl: initialWidgetIconUrl || "",
         theme: initialTheme || "light",
-        model: initialModel || "gpt-realtime-mini-2025-12-15",
+        model: initialModel || "gpt-realtime-mini",
       });
     } else {
       setIsValid(false);
@@ -328,7 +328,7 @@ export default function VoicePopup({
     () =>
       config.model ||
       process.env.NEXT_PUBLIC_REALTIME_MODEL ||
-      "gpt-realtime-mini-2025-12-15",
+      "gpt-realtime-mini",
     [config.model],
   );
 
