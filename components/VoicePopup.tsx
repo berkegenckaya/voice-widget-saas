@@ -573,11 +573,18 @@ export default function VoicePopup({
         safeSend({
           type: "session.update",
           session: {
-            modalities: ["audio", "text"],
-            voice: config.voice as any,
+            type: "realtime",
+            output_modalities: ["audio"],
             instructions: `${BASE_SYSTEM_PROMPT}\n\nSpecific Instructions:\n${config.systemPrompt}`,
-            turn_detection: { type: "server_vad" },
-            input_audio_transcription: { model: "whisper-1" },
+            audio: {
+              input: {
+                transcription: { model: "whisper-1" },
+                turn_detection: { type: "server_vad" },
+              },
+              output: {
+                voice: config.voice,
+              },
+            },
           },
         });
 
@@ -605,14 +612,14 @@ export default function VoicePopup({
             safeSend({
               type: "response.create",
               response: {
-                modalities: ["audio", "text"],
-                instructions: `Greet the user politely. You MUST use the following example as your exact greeting or follow its style very closely. 
-                
-                IMPORTANT: 
+                output_modalities: ["audio"],
+                instructions: `Greet the user politely. You MUST use the following example as your exact greeting or follow its style very closely.
+
+                IMPORTANT:
                 1. If the example is in a specific language, use THAT language.
-                2. AFTER YOU GREET THE USER, YOU MUST STOP AND WAIT FOR THE USER TO SPEAK. 
+                2. AFTER YOU GREET THE USER, YOU MUST STOP AND WAIT FOR THE USER TO SPEAK.
                 3. DO NOT GENERATE ANY FOLLOW-UP QUESTIONS OR ADDITIONAL DIALOGUE UNTIL THE USER RESPONDS.
-                
+
                 GREETING EXAMPLE: "${greetingPrompt}"`,
               },
             });
@@ -624,7 +631,7 @@ export default function VoicePopup({
         if (msg?.type === "response.done") {
           setIsWaitingForInput(true);
         }
-        if (msg?.type === "response.output_text.delta" && msg?.delta) {
+        if (msg?.type === "response.output_audio_transcript.delta" && msg?.delta) {
           setSubtitle((prev) => (prev + msg.delta).slice(-600));
         }
         if (
@@ -637,7 +644,7 @@ export default function VoicePopup({
             ]);
           }
         }
-        if (msg?.type === "response.audio_transcript.done") {
+        if (msg?.type === "response.output_audio_transcript.done") {
           if (msg.transcript) {
             setTranscript((prev) => [
               ...prev,
@@ -653,7 +660,7 @@ export default function VoicePopup({
           if (sessionReady) {
             safeSend({
               type: "response.create",
-              response: { modalities: ["audio", "text"] },
+              response: { output_modalities: ["audio"] },
             });
             log("sent: response.create (next)");
           }
